@@ -245,6 +245,30 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 }
                 return super.onTouchEvent(event);
             }
+
+            // Humogram: on the iOS chat header the image loads here but shows
+            // on the header button (setAvatarMirror), which redraws with it.
+            @Override
+            public void invalidate() {
+                super.invalidate();
+                if (avatarMirror != null) {
+                    avatarMirror.invalidate();
+                }
+            }
+
+            @Override
+            public void invalidate(int l, int t, int r, int b) {
+                super.invalidate(l, t, r, b);
+                if (avatarMirror != null) {
+                    avatarMirror.invalidate();
+                }
+            }
+
+            @Override
+            public void setRoundRadius(int value) {
+                avatarRadius = value;
+                super.setRoundRadius(value);
+            }
         };
         if (baseFragment instanceof ChatActivity || baseFragment instanceof TopicsFragment) {
             if (parentFragment == null || (parentFragment.getChatMode() != ChatActivity.MODE_QUICK_REPLIES && parentFragment.getChatMode() != ChatActivity.MODE_EDIT_BUSINESS_LINK) && parentFragment.getChatMode() != ChatActivity.MODE_SUGGESTIONS && !parentFragment.isInBotForumMode()) {
@@ -421,6 +445,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
+        if (avatarMirror != null && (child == avatarImageView || child == timeItem || child == communityItem || child == starBgItem || child == starFgItem)) {
+            return false; // Humogram: shown by the header button instead (setAvatarMirror)
+        }
         if (child == avatarImageView) {
             final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
             final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
@@ -658,7 +685,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final int width = MeasureSpec.getSize(widthMeasureSpec);
-        final int availableWidth = width - dp((avatarImageView.getVisibility() == VISIBLE ? 54 : 0) + 16);
+        final int availableWidth = width - dp((avatarInline() ? 54 : 0) + 16);
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(dp(avatarSizeInDp) - 2, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(avatarSizeInDp) - 2, MeasureSpec.EXACTLY));
         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
@@ -684,7 +711,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (titleTextLargerCopyView != null) {
-            int largerAvailableWidth = largerWidth - dp((avatarImageView.getVisibility() == VISIBLE ? 54 : 0) + 16);
+            int largerAvailableWidth = largerWidth - dp((avatarInline() ? 54 : 0) + 16);
             titleTextLargerCopyView.measure(MeasureSpec.makeMeasureSpec(largerAvailableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24), MeasureSpec.AT_MOST));
         }
         lastWidth = width;
@@ -765,15 +792,28 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int subtitleTop = viewTop + dp(glassMode ? 23.66f : 24);
 
         avatarImageView.layout(1 + leftPadding, 1 + viewTop, 1 + leftPadding + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
-        int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
+        int l = leftPadding + (avatarInline() ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? (avatarMirror != null ? 11 : 13) : 1)) + rightAvatarPadding;
+        // Humogram: on the iOS chat header title and subtitle are each centred
+        // in the capsule. Measured by what is drawn (getVisualWidth, which
+        // sizes the capsule, can count a drawable twice), then the block is
+        // centred in the capsule that width made.
+        int titleL = l, subtitleL = l;
+        if (avatarMirror != null) {
+            final float tw = drawnWidth(titleTextView);
+            final float sw = subtitleWidth(tw);
+            final float w = Math.max(tw, sw);
+            final float shift = Math.max(0, (getVisualWidth() - dp(30) - w) / 2f) + dp(1);
+            titleL = l + (int) ((w - tw) / 2f + shift);
+            subtitleL = l + (int) ((w - sw) / 2f + shift);
+        }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
-            titleTextView.layout(l, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
                 titleTextLargerCopyView.layout(l, viewTop + dp(1.66f), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
             }
         } else {
-            titleTextView.layout(l, viewTop + dp(10) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(10) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(10) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(10) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
                 titleTextLargerCopyView.layout(l, viewTop + dp(10), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
             }
@@ -800,13 +840,22 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             starFgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starFgItem.getMeasuredWidth(), viewTop + dp(24) + starFgItem.getMeasuredHeight());
         }
         if (subtitleTextView != null) {
-            subtitleTextView.layout(l, subtitleTop, l + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
+            subtitleTextView.layout(subtitleL, subtitleTop, subtitleL + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
         } else if (animatedSubtitleTextView != null) {
-            animatedSubtitleTextView.layout(l, subtitleTop, l + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
+            animatedSubtitleTextView.layout(subtitleL, subtitleTop, subtitleL + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
         }
         SimpleTextView subtitleTextLargerCopyView = this.subtitleTextLargerCopyView.get();
         if (subtitleTextLargerCopyView != null) {
             subtitleTextLargerCopyView.layout(l, subtitleTop, l + subtitleTextLargerCopyView.getMeasuredWidth(), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
+        }
+        if (avatarMirror != null) {
+            // Humogram: the avatar and the badges laid over it (timer,
+            // community, star) are not in the capsule: no size, no touches.
+            for (View v : new View[] { avatarImageView, timeItem, communityItem, starBgItem, starFgItem }) {
+                if (v != null) {
+                    v.layout(0, 0, 0, 0);
+                }
+            }
         }
     }
 
@@ -1703,17 +1752,91 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     private void checkActionBar(boolean animated) {
+        if (avatarMirror != null) {
+            requestLayout(); // Humogram: re-centre the lines (onLayout)
+        }
         if (actionBar != null) {
             actionBar.checkAvatarContainerWidth(animated);
         }
     }
 
     public boolean hasVisibleAvatar() {
-        return avatarImageView != null && avatarImageView.getVisibility() == VISIBLE;
+        return avatarImageView != null && avatarMirror == null && avatarImageView.getVisibility() == VISIBLE;
+    }
+
+    /**
+     * Humogram: the iOS chat header. The avatar is shown by the header's
+     * right-hand button ({@code mirror}, drawing it with {@link #drawAvatarInto})
+     * instead of at the start of the title capsule, which then holds only the
+     * title and subtitle, centred. The avatar view stays attached, unsized and
+     * undrawn, so its image keeps loading and updating; each of its redraws is
+     * passed on to {@code mirror}.
+     */
+    public void setAvatarMirror(View mirror) {
+        avatarMirror = mirror;
+        requestLayout();
+        checkActionBar(false);
+    }
+
+    public boolean isAvatarMirrored() {
+        return avatarMirror != null;
+    }
+
+    /** Humogram: draws the chat's avatar into a {@code size} square at {@code x, y}. */
+    public void drawAvatarInto(Canvas canvas, float x, float y, float size) {
+        final ImageReceiver receiver = avatarImageView.getImageReceiver();
+        // From the radius set for the usual avatar: a circle stays a circle, a
+        // forum's rounded square keeps its proportion.
+        final int radius = avatarRadius >= dp(20) ? (int) (size / 2f) : Math.round(avatarRadius * size / dp(avatarSizeInDp - 2));
+        if (receiver.getRoundRadius()[0] != radius) {
+            receiver.setRoundRadius(radius);
+        }
+        receiver.setImageCoords(x, y, size, size);
+        receiver.draw(canvas);
+    }
+
+    /** Humogram: the drawn width of whichever subtitle view is in use ({@code fallback} if none shows). */
+    private float subtitleWidth(float fallback) {
+        if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
+            return drawnWidth(subtitleTextView);
+        }
+        if (animatedSubtitleTextView != null && animatedSubtitleTextView.getVisibility() != GONE) {
+            return Math.min(animatedSubtitleTextView.getDrawable().getAnimateToWidth(), animatedSubtitleTextView.getMeasuredWidth());
+        }
+        return fallback;
+    }
+
+    /** Humogram: the width a SimpleTextView actually draws - text and its side drawables. */
+    private static float drawnWidth(SimpleTextView v) {
+        float w = v.getTextWidth();
+        if (v.getLeftDrawable() != null) {
+            w += v.getLeftDrawable().getIntrinsicWidth() + dp(4);
+        }
+        if (v.getRightDrawableOutside()) {
+            if (v.getRightDrawable() != null) {
+                w += v.getRightDrawable().getIntrinsicWidth() + dp(4);
+            }
+            if (v.getRightDrawable2() != null) {
+                w += v.getRightDrawable2().getIntrinsicWidth() + dp(4);
+            }
+        }
+        return Math.min(w, v.getMeasuredWidth());
+    }
+
+    private View avatarMirror;
+    private int avatarRadius = dp(21);
+
+    private boolean avatarInline() {
+        return avatarMirror == null && avatarImageView.getVisibility() == VISIBLE;
     }
 
     public int getVisualWidth() {
         float width = 0;
+        if (avatarMirror != null) {
+            // Humogram: the iOS capsule hugs what is drawn (see onLayout).
+            final float tw = titleTextView != null ? drawnWidth(titleTextView) : 0;
+            return (int) (Math.max(tw, subtitleWidth(tw)) + dp(30));
+        }
 
         if (titleTextView != null) {
             width = Math.max(width, titleTextView.getExactWidthIncludeDrawables());

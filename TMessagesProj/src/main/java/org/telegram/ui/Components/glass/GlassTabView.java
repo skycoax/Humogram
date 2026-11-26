@@ -205,7 +205,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
                 premiumStarDrawable.draw(canvas);
             } else {
-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
+                // Humogram: a tab's unread badge is red, as on iOS - not the accent.
+                paintCounterBackground.setColor(Theme.getColor(Theme.key_fill_RedNormal));
                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
                 counter.setBounds(tmpRectF);
                 counter.draw(canvas);
@@ -375,6 +376,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
         if (imageView.getAnimatedDrawable() == null) {
             imageView.setAnimation(tabAnimation.iconToFilled, 24, 24);
+            if (IOS_FILLED_ICONS && !isSelected && imageView.getAnimatedDrawable() != null) {
+                imageView.getAnimatedDrawable().setCurrentFrame(imageView.getAnimatedDrawable().getFramesCount() - 1, false);
+            }
         }
 
         final RLottieDrawable drawable = imageView.getAnimatedDrawable();
@@ -388,6 +392,13 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 drawable.setPlayInDirectionOfCustomEndFrame(false);
                 drawable.setCurrentFrame(0);
                 drawable.setCustomEndFrame(drawable.getFramesCount());
+            } else if (IOS_FILLED_ICONS) {
+                // stays filled, only greys out (see IOS_FILLED_ICONS)
+                drawable.setPlayInDirectionOfCustomEndFrame(false);
+                drawable.setCustomEndFrame(drawable.getFramesCount());
+                drawable.setCurrentFrame(drawable.getFramesCount() - 1, false);
+                imageView.invalidate();
+                return;
             } else {
                 drawable.setPlayInDirectionOfCustomEndFrame(true);
                 drawable.setCurrentFrame(drawable.getFramesCount());
@@ -541,6 +552,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         LOTTIE,
         STATIC
     }
+
+    /**
+     * Humogram: iOS draws every tab icon filled and only colours the selected
+     * one. Upstream's main-tab animations run outline to filled on selection
+     * and back; with this the icon rests on its filled last frame and the
+     * outline-to-filled run plays only as the tab is picked.
+     */
+    private static final boolean IOS_FILLED_ICONS = true;
 
     public enum TabAnimation {
         CONTACTS(R.raw.tab_contacts),

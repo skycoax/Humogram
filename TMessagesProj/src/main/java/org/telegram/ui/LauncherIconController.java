@@ -43,7 +43,22 @@ public class LauncherIconController {
         // backed them are gone from the manifest -- leaving the enum entries
         // would crash setIcon(), which calls setComponentEnabledSetting on
         // every value.
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault);
+        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
+
+        // Humogram: our own alternative icons, the bird in ten materials the
+        // owner picked (renders from Higgsfield, 2026-11-25). Each is one
+        // full-bleed picture as the background layer with an empty foreground,
+        // backed by an activity-alias of the same key in the manifest.
+        HUMO_ATLAS("HumoIconAtlas", R.drawable.humo_icon_1, R.drawable.humo_icon_empty, R.string.jac_icon_atlas),
+        HUMO_GOLD("HumoIconGold", R.drawable.humo_icon_2, R.drawable.humo_icon_empty, R.string.jac_icon_gold),
+        HUMO_PEARL("HumoIconPearl", R.drawable.humo_icon_3, R.drawable.humo_icon_empty, R.string.jac_icon_pearl),
+        HUMO_LAPIS("HumoIconLapis", R.drawable.humo_icon_4, R.drawable.humo_icon_empty, R.string.jac_icon_lapis),
+        HUMO_CHROME("HumoIconChrome", R.drawable.humo_icon_5, R.drawable.humo_icon_empty, R.string.jac_icon_chrome),
+        HUMO_COTTON("HumoIconCotton", R.drawable.humo_icon_6, R.drawable.humo_icon_empty, R.string.jac_icon_cotton),
+        HUMO_FLOWERS("HumoIconFlowers", R.drawable.humo_icon_7, R.drawable.humo_icon_empty, R.string.jac_icon_flowers),
+        HUMO_ICE("HumoIconIce", R.drawable.humo_icon_8, R.drawable.humo_icon_empty, R.string.jac_icon_ice),
+        HUMO_MATRIX("HumoIconMatrix", R.drawable.humo_icon_9, R.drawable.humo_icon_empty, R.string.jac_icon_matrix),
+        HUMO_MILITARY("HumoIconMilitary", R.drawable.humo_icon_10, R.drawable.humo_icon_empty, R.string.jac_icon_military);
 
         public final String key;
         public final int background;

@@ -382,7 +382,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         // placement inside the lockup exactly: the art is 1.143 wide to tall, so
         // it fits to 22 x 19.25 and centres with the same 1.5dp of air above and
         // below that the lockup canvas gives it.
-        if (type != TYPE_ARCHIVE) {
+        if (type != TYPE_ARCHIVE && !IOS_TITLE) {
             humoMarkView = new ImageView(context);
             humoMarkView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             humoMarkView.setImageResource(R.drawable.humo_bird);
@@ -499,6 +499,35 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
     public void onMiniListClicked() {
 
+    }
+
+    /**
+     * Humogram: the collapsed header — the story avatars, the lockup and the
+     * emoji status — is centred in the bar, as iOS centres its title. This is
+     * how far right of {@link #menuItemsOffset} the group has to start for
+     * that, measured on the last frame (the group's width does not depend on
+     * where it is drawn, so one frame is all it can lag, and a change asks for
+     * the next one). Scaled by the collapse progress, so the expanded row of
+     * big circles stays where it was.
+     */
+    private float centerShiftTarget;
+
+    /**
+     * Humogram: the chat list is titled "Chats" in words, as on iOS, with the
+     * emoji status after it - not the Humogram lockup. The header has to hold
+     * "Edit", the collapsed stories, the title and two buttons in one line, and
+     * the 113dp wordmark is what did not fit. The brand keeps the launcher, the
+     * splash and every other screen that names the app.
+     */
+    private static final boolean IOS_TITLE = true;
+    /** Nothing of the centred group may start left of this: the "Edit" button lives there. */
+    private float centerMinLeft;
+
+    public void setCenterMinLeft(float minLeft) {
+        if (centerMinLeft != minLeft) {
+            centerMinLeft = minLeft;
+            invalidate();
+        }
     }
 
     public void setMenuItemsOffset(float menuItemsOffset) {
@@ -683,6 +712,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             currentTitle = menuItemsOffset < dp(50) ? null :
                 LocaleController.formatPluralString("Stories", totalCount);
         }
+        if (currentTitle == null && type == TYPE_DIALOGS && IOS_TITLE) {
+            currentTitle = LocaleController.getString(R.string.MainTabsChats); // Humogram: see IOS_TITLE
+        }
 
         if (!hasOverlayText) {
             titleView.setText(currentTitle, animated && !LocaleController.isRTL);
@@ -738,7 +770,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         float bottomY = AndroidUtilities.lerp(0, maxY, collapsedProgress1);
         recyclerListView.setTranslationY(bottomY);
         listViewMini.setTranslationY(bottomY);
-        listViewMini.setTranslationX(menuItemsOffset);
+        // Humogram: see centerShiftTarget.
+        final float centerShift = type == TYPE_DIALOGS
+            ? centerShiftTarget * MathUtils.clamp(Math.min(collapsedProgress, collapsedProgress2), 0, 1) : 0;
+        listViewMini.setTranslationX(menuItemsOffset + centerShift);
 
         for (int i = 0; i < viewsDrawInParent.size(); i++) {
             viewsDrawInParent.get(i).drawInParent = false;
@@ -868,7 +903,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 } else {
                     toX = dp(COLLAPSED_DIS) + dp(COLLAPSED_DIS) * cellCollapsedProgress - AndroidUtilities.dpf2(0.5f) + AndroidUtilities.lerp(dp(COLLAPSED_DIS + COLLAPSED_DIS), 0f, collapsedProgress);
                 }
-                toX += menuItemsOffset;
+                toX += menuItemsOffset + centerShift;
                 if (!collapsed) {
                     float dstCellX = 0;
                     if (overscrollProgress > 0) {
@@ -994,7 +1029,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             // its old ellipsis point and run the extra distance under the menu.
             final float humoMarkOffset = humoMarkView != null ? dp(HUMO_MARK_SIZE_DP + HUMO_MARK_GAP_DP) : 0;
             titleView.setTranslationX(lastViewRight + humoMarkOffset);
-            titleView.getDrawable().setRightPadding(lastViewRight + humoMarkOffset - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
+            // Humogram: with the iOS title the buttons sit right after the text,
+            // so it stops 8dp short of them instead of running 12dp underneath.
+            titleView.getDrawable().setRightPadding(lastViewRight + humoMarkOffset + (type == TYPE_DIALOGS && IOS_TITLE ? dp(8) : -dp(12)) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
 
             telegramLogoView.setTranslationX(lastViewRight + dp(1));
             telegramLogoView.setTranslationY(bottomY + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
@@ -1006,11 +1043,38 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
             // Off the lockup, not off the title: the title now carries the mark's
             // offset and the status belongs to the end of the lockup, as before.
-            emojiStatusView.setTranslationX(lastViewRight - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
+            emojiStatusView.setTranslationX(type == TYPE_DIALOGS && IOS_TITLE
+                ? titleView.getTranslationX() + titleView.getDrawable().getCurrentWidth() - dp(4) // Humogram: after the words
+                : lastViewRight - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
             emojiStatusView.setTranslationY(bottomY + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
             subtitleOverlayContainer.setTranslationY(bottomY + dp(15 + FAKE_TOP_PADDING + 4.333f + 8));
+
+            // Humogram: measure the group for the next frame's centring.
+            if (type == TYPE_DIALOGS && getWidth() > 0) {
+                final float groupLeft = menuItemsOffset + centerShift;
+                float lockupRight = telegramLogoView.getTranslationX() + telegramLogoView.getMeasuredWidth();
+                if (statusDrawable != null && statusDrawable.getDrawable() != null) {
+                    // A 26dp status drawn in the middle of its 40dp view.
+                    lockupRight = Math.max(lockupRight, emojiStatusView.getTranslationX() + dp(33));
+                }
+                float textRight = titleView.getTranslationX() + titleView.getDrawable().getCurrentWidth();
+                if (IOS_TITLE && emojiStatusView.getVisibility() == VISIBLE && statusDrawable != null && statusDrawable.getDrawable() != null) {
+                    textRight = emojiStatusView.getTranslationX() + dp(33);
+                }
+                final float groupRight = lerp(lockupRight, textRight, animatorHasTitleText.getFloatValue());
+                final float groupWidth = groupRight - groupLeft;
+                final float menuWidth = actionBar != null && actionBar.menu != null ? actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() : 0;
+                float left = (getWidth() - groupWidth) / 2f;
+                left = Math.min(left, getWidth() - menuWidth - dp(8) - groupWidth);
+                left = Math.max(left, Math.max(menuItemsOffset, centerMinLeft));
+                final float target = left - menuItemsOffset;
+                if (Math.abs(target - centerShiftTarget) > 0.5f) {
+                    centerShiftTarget = target;
+                    invalidate();
+                }
+            }
         }
 
         super.dispatchDraw(canvas);
@@ -1367,7 +1431,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             titleView.setText(currentTitle, !LocaleController.isRTL);
         }
 
-        animatorHasTitleText.setValue(hasOverlayText, true);
+        animatorHasTitleText.setValue(hasOverlayText || type == TYPE_DIALOGS && IOS_TITLE && !TextUtils.isEmpty(currentTitle), true);
+        checkUi_titleVisibility(); // Humogram: the status follows the overlay, which the animator above may not
         if (hasEllipsizedText) {
             ellipsizeSpanAnimator.addView(titleView);
         } else {
@@ -2292,8 +2357,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             humoMarkView.setVisibility(titleAlpha > 0 ? VISIBLE : GONE);
         }
         if (emojiStatusView != null) {
-            emojiStatusView.setAlpha(logoAlpha);
-            emojiStatusView.setVisibility(logoAlpha > 0 ? VISIBLE : GONE);
+            // Humogram: with the iOS title the status sits after "Chats", and
+            // steps aside only for a status line ("Updating...").
+            final float statusAlpha = type == TYPE_DIALOGS && IOS_TITLE ? (hasOverlayText ? 0f : progress) : logoAlpha;
+            emojiStatusView.setAlpha(statusAlpha);
+            emojiStatusView.setVisibility(statusAlpha > 0 ? VISIBLE : GONE);
         }
         if (subtitleOverlayContainer != null) {
             subtitleOverlayContainer.setAlpha(progress);

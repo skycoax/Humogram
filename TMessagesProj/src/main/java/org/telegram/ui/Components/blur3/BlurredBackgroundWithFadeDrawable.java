@@ -211,6 +211,20 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable {
     private static LinearGradient createGradient(int color, boolean opacity) {
         final int alpha = Color.alpha(color);
 
+        if (uz.jac.secure.android.HeaderGlass.ENABLED) {
+            // Humogram: the same fade along a smoothstep curve. Four straight
+            // segments starting from nothing showed their first kink as a line
+            // across the content above the tab bar.
+            final int target = opacity ? 0xE8 * alpha / 285 : alpha;
+            final int n = 12;
+            final int[] colors = new int[n + 1];
+            for (int i = 0; i <= n; i++) {
+                final float t = i / (float) n;
+                colors[i] = ColorUtils.setAlphaComponent(color, Math.round(target * t * t * (3f - 2f * t)));
+            }
+            return new LinearGradient(0, 0, 0, 1, colors, null, Shader.TileMode.CLAMP);
+        }
+
         if (opacity) {
             return new LinearGradient(0, 0, 0, 1, new int[]{
                 ColorUtils.setAlphaComponent(color, 0),

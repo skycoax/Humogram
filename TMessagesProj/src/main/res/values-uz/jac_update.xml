@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  O‘zbekcha (lotin) - «Humogram’ning yangi versiyasi chiqdi»
+  (uz.jac.secure.android.AppUpdate): suhbatlar ro‘yxati ustidagi tasma uch
+  holatda va Humogram sahifasi pastidagi «Yangilanishni tekshirish» qatori.
+  Yangilash ixtiyoriy, shuning uchun matn faqat taklif qiladi.
+-->
+<resources>
+    <string name="jac_update_hint_title">Humogram’ning yangi versiyasi chiqdi</string>
+    <string name="jac_update_hint_text">Yangilash uchun shu yerni bosing.</string>
+    <string name="jac_update_downloading_title">Yangilanish yuklanmoqda…</string>
+    <string name="jac_update_downloading_percent">Yangilanish yuklanmoqda… %1$d%%</string>
+    <string name="jac_update_downloading_text">Ilovadan foydalanishda davom etishingiz mumkin.</string>
+    <string name="jac_update_ready_title">Yangilanish yuklab olindi</string>
+    <string name="jac_update_ready_text">O‘rnatish uchun bosing. Ilova qayta ishga tushadi.</string>
+    <string name="jac_update_check">Yangilanishni tekshirish</string>
+    <string name="jac_update_latest">Sizda Humogram’ning eng so‘nggi versiyasi o‘rnatilgan.</string>
+    <string name="jac_update_in_progress">Yangilanish allaqachon yuklanmoqda.</string>
+</resources>

@@ -38,4 +38,9 @@
     <string name="jac_2fa_video_error">Не удалось загрузить видео. Проверьте подключение и коснитесь экрана, чтобы повторить.</string>
 
     <string name="jac_peers_note">Каналы и боты Telegram о кибербезопасности. Ими управляют их владельцы, Humogram с ними не связан.</string>
+
+    <!-- The "Edit" button at the top left of the chat list (iOS's own short word for it). -->
+    <string name="jac_chats_edit">Изм.</string>
+    <!-- "last seen" under a minute ago (LocaleController.formatDateOnline), as Telegram for iOS says it -->
+    <string name="jac_last_seen_now">был(а) только что</string>
 </resources>

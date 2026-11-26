@@ -53,10 +53,16 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private static final int ANIMATOR_ID_CLOSE_BUTTON_VISIBLE = 0;
     private static final int ANIMATOR_ID_SEARCH_ICON_VISIBLE = 1;
     private static final int ANIMATOR_ID_SEARCH_FILTERS_WIDTH = 2;
+    private static final int ANIMATOR_ID_HINT_CENTERED = 3;
 
     private final BoolAnimator animatorCloseIconVisible = new BoolAnimator(ANIMATOR_ID_CLOSE_BUTTON_VISIBLE, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380, false);
     private final BoolAnimator animatorSearchIconVisible = new BoolAnimator(ANIMATOR_ID_SEARCH_ICON_VISIBLE, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380, true);
     private final FactorAnimator animatorSearchFiltersWidth = new FactorAnimator(ANIMATOR_ID_SEARCH_FILTERS_WIDTH, this, AnimatorUtils.DECELERATE_INTERPOLATOR, 280);
+    /**
+     * Humogram: an idle, empty field shows its magnifier and hint in the
+     * middle, as on iOS, and they slide to the start once it is tapped.
+     */
+    private final BoolAnimator animatorHintCentered = new BoolAnimator(ANIMATOR_ID_HINT_CENTERED, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380, true);
 
     private final Theme.ResourcesProvider resourcesProvider;
 
@@ -77,6 +83,12 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 setPivotX(getPaddingLeft());
                 setPivotY(getMeasuredHeight() / 2.0f);
+            }
+
+            @Override
+            protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect previouslyFocusedRect) {
+                super.onFocusChanged(focused, direction, previouslyFocusedRect);
+                checkHintCentered(); // Humogram
             }
 
             @Override
@@ -119,6 +131,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                     }
                 }
                 checkCloseButtonVisible();
+                checkHintCentered(); // Humogram
             }
         });
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
@@ -172,6 +185,12 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         setWillNotDraw(false);
         checkUi_editTextPaddings();
         updateColors();
+        // Humogram: with the hint centred the EditText starts further in; a tap
+        // on the part of the field before it still means "search".
+        setOnClickListener(v -> {
+            editText.requestFocus();
+            AndroidUtilities.showKeyboard(editText);
+        });
     }
 
     public void addAdditionalIcon(View icon) {
@@ -200,8 +219,29 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                     (getHeight() - getPaddingBottom()) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
         }
+        checkUi_hintPosition(); // Humogram: the hint may have changed since the last frame
         super.dispatchDraw(canvas);
         canvas.restore();
+    }
+
+    private void checkHintCentered() {
+        animatorHintCentered.setValue(!editText.hasFocus() && editText.length() == 0 && currentSearchFilters.isEmpty(), isLaidOut());
+    }
+
+    /** Humogram: see animatorHintCentered. */
+    private void checkUi_hintPosition() {
+        final float factor = LocaleController.isRTL ? 0 : animatorHintCentered.getFloatValue();
+        float shift = 0;
+        if (factor > 0) {
+            final CharSequence hint = editText.getHint();
+            final float hintWidth = hint == null ? 0 : editText.getPaint().measureText(hint, 0, hint.length());
+            final int inner = getWidth() - getPaddingLeft() - getPaddingRight();
+            // the magnifier starts 12dp in; the hint 48dp in, 12dp after it
+            final float content = editText.getPaddingLeft() - dp(12) + hintWidth;
+            shift = Math.max(0, (inner - content) / 2f - dp(12)) * factor;
+        }
+        searchIcon.setTranslationX(shift);
+        editText.setTranslationX(shift);
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
@@ -335,6 +375,9 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             FragmentFloatingButton.setAnimatedVisibility(searchIcon, factor);
         } else if (id == ANIMATOR_ID_SEARCH_FILTERS_WIDTH) {
             checkUi_editTextPaddings();
+        } else if (id == ANIMATOR_ID_HINT_CENTERED) {
+            checkUi_hintPosition();
+            invalidate();
         }
     }
 
@@ -413,6 +456,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
 
     private void onFiltersChanged() {
         final boolean visible = !currentSearchFilters.isEmpty();
+        checkHintCentered(); // Humogram
 
         animatorSearchIconVisible.setValue(!visible, true);
 

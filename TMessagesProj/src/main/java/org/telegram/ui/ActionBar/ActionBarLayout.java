@@ -195,6 +195,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 int actionBarHeight = 0;
                 int actionBarY = 0;
                 int actionBarShadowAlpha = 0;
+                int actionBarColor = 0;
+                boolean actionBarAdaptive = false;
                 int childCount = getChildCount();
                 for (int a = 0; a < childCount; a++) {
                     View view = getChildAt(a);
@@ -207,12 +209,19 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             actionBarHeight = view.getMeasuredHeight();
                             actionBarY = (int) view.getY();
                             actionBarShadowAlpha = actionBar.getShadowAlpha();
+                            actionBarColor = actionBar.getBackgroundColor();
+                            actionBarAdaptive = actionBar.isAdaptiveBackground();
                         }
                         break;
                     }
                 }
                 boolean result = super.drawChild(canvas, child, drawingTime);
-                if (actionBarHeight != 0 && headerShadowDrawable != null) {
+                if (actionBarHeight != 0 && uz.jac.secure.android.HeaderGlass.ENABLED) {
+                    // Humogram: a long fade where it only shows once the list runs under the bar;
+                    // a short one under a bar that always casts it, so content at rest stays clear
+                    drawHeaderFade(canvas, getMeasuredWidth(), actionBarY + actionBarHeight, actionBarColor, actionBarShadowAlpha,
+                            AndroidUtilities.dp(actionBarAdaptive ? HEADER_FADE_LONG_DP : HEADER_FADE_SHORT_DP));
+                } else if (actionBarHeight != 0 && headerShadowDrawable != null) {
                     int wasAlpha = headerShadowDrawable.getAlpha();
                     headerShadowDrawable.setBounds(0, actionBarY + actionBarHeight, getMeasuredWidth(), actionBarY + actionBarHeight + headerShadowDrawable.getIntrinsicHeight());
                     headerShadowDrawable.setAlpha(actionBarShadowAlpha);
@@ -238,7 +247,18 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     navbarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 }
                 navbarColor = color;
-                navbarGradient = new LinearGradient(0, 0, 0, navbarHeight = height, new int[] { Theme.multAlpha(color, 0.1f), Theme.multAlpha(color, 1.0f) }, new float[] { 0, 0.88f }, Shader.TileMode.CLAMP);
+                if (uz.jac.secure.android.HeaderGlass.ENABLED) {
+                    // Humogram: from nothing, along a smoothstep, instead of starting at 10% (a step)
+                    final int n = 10;
+                    final int[] colors = new int[n + 1];
+                    for (int i = 0; i <= n; i++) {
+                        final float t = i / (float) n;
+                        colors[i] = Theme.multAlpha(color, t * t * (3f - 2f * t));
+                    }
+                    navbarGradient = new LinearGradient(0, 0, 0, navbarHeight = height, colors, null, Shader.TileMode.CLAMP);
+                } else {
+                    navbarGradient = new LinearGradient(0, 0, 0, navbarHeight = height, new int[] { Theme.multAlpha(color, 0.1f), Theme.multAlpha(color, 1.0f) }, new float[] { 0, 0.88f }, Shader.TileMode.CLAMP);
+                }
                 navbarPaint.setShader(navbarGradient);
             }
             navbarGradientMatrix.reset();
@@ -943,6 +963,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     @Override
     public void drawHeaderShadow(Canvas canvas, int alpha, int y) {
+        if (uz.jac.secure.android.HeaderGlass.ENABLED) { // Humogram: see drawHeaderFade
+            drawHeaderFade(canvas, getMeasuredWidth(), y, Theme.getColor(Theme.key_actionBarDefault), alpha, AndroidUtilities.dp(HEADER_FADE_LONG_DP));
+            return;
+        }
         if (headerShadowDrawable != null && SharedConfig.drawActionBarShadow) {
             alpha = alpha / 2;
             if (headerShadowDrawable.getAlpha() != alpha) {
@@ -951,6 +975,58 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             headerShadowDrawable.setBounds(0, y, getMeasuredWidth(), y + headerShadowDrawable.getIntrinsicHeight());
             headerShadowDrawable.draw(canvas);
         }
+    }
+
+    /**
+     * Humogram: what goes under a header instead of upstream's shadow line.
+     * Telegram for iOS lets the page fade out softly in the header's own
+     * colour, so content slides under the bar with no hard edge. Used for the
+     * shadow the layout draws below every ActionBar and for drawHeaderShadow
+     * (screens with a header of their own), so it applies app-wide.
+     */
+    private static final Paint headerFadePaint = new Paint();
+    private static android.graphics.LinearGradient headerFadeShader;
+    private static int headerFadeColor;
+    private static final android.graphics.Matrix headerFadeMatrix = new android.graphics.Matrix();
+
+    /**
+     * Humogram: a unit-height vertical fade from {@code color} to clear along
+     * 1 - smoothstep, so it starts exactly where the solid header ends (no
+     * step) and dies out without an edge (no line). Straight segments showed
+     * as bands.
+     */
+    public static android.graphics.LinearGradient smoothFade(int color) {
+        final int n = 12;
+        final int[] colors = new int[n + 1];
+        final float[] stops = new float[n + 1];
+        for (int i = 0; i <= n; i++) {
+            final float t = i / (float) n;
+            final float a = 1f - t * t * (3f - 2f * t);
+            colors[i] = androidx.core.graphics.ColorUtils.setAlphaComponent(color, Math.round(255 * a));
+            stops[i] = t;
+        }
+        return new android.graphics.LinearGradient(0, 0, 0, 1, colors, stops, android.graphics.Shader.TileMode.CLAMP);
+    }
+
+    /** Humogram: fade lengths - see drawHeaderFade's callers. */
+    public static final int HEADER_FADE_LONG_DP = 96, HEADER_FADE_SHORT_DP = 16;
+
+    static void drawHeaderFade(Canvas canvas, int width, int y, int color, int alpha, int h) {
+        if (alpha <= 0 || ((color >>> 24) == 0)) {
+            return;
+        }
+        final int opaque = color | 0xFF000000;
+        if (headerFadeShader == null || headerFadeColor != opaque) {
+            headerFadeColor = opaque;
+            headerFadeShader = smoothFade(opaque);
+            headerFadePaint.setShader(headerFadeShader);
+        }
+        headerFadeMatrix.reset();
+        headerFadeMatrix.setScale(1, h);
+        headerFadeMatrix.postTranslate(0, y);
+        headerFadeShader.setLocalMatrix(headerFadeMatrix);
+        headerFadePaint.setAlpha(Math.min(255, alpha));
+        canvas.drawRect(0, y, width, y + h, headerFadePaint);
     }
 
     @Keep

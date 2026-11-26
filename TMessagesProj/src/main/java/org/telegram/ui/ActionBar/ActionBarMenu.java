@@ -56,7 +56,13 @@ public class ActionBarMenu extends LinearLayout {
         for (int a = 0; a < count; a++) {
             View view = getChildAt(a);
             if (view instanceof ActionBarMenuItem) {
-                view.setBackgroundDrawable(Theme.createSelectorDrawable(isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor));
+                // Humogram: glass on the stock header (ActionBar.createItemBackground);
+                // a filled button keeps its own fill.
+                if (uz.jac.secure.android.HeaderGlass.isAccent(view.getBackground())) {
+                    continue;
+                }
+                final int color = isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor;
+                view.setBackgroundDrawable(((ActionBarMenuItem) view).textView == null ? parentActionBar.createItemBackground(color, isActionMode) : Theme.createSelectorDrawable(color));
             }
         }
     }
@@ -66,6 +72,10 @@ public class ActionBarMenu extends LinearLayout {
         for (int a = 0; a < count; a++) {
             View view = getChildAt(a);
             if (view instanceof ActionBarMenuItem) {
+                if (uz.jac.secure.android.HeaderGlass.isAccent(view.getBackground())) { // Humogram: on its own fill
+                    ((ActionBarMenuItem) view).setIconColor(uz.jac.secure.android.HeaderGlass.accentContentColor(null));
+                    continue;
+                }
                 ((ActionBarMenuItem) view).setIconColor(isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor);
             }
         }

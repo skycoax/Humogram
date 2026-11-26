@@ -11417,7 +11417,13 @@
     <string name="jac_ornament_header">Chat list ornament</string>
     <string name="jac_ornament_suzani">Suzani border</string>
     <string name="jac_ornament_geometry">Geometric stars</string>
-    <string name="jac_ornament_flag">Crescent and stars</string>
+    <string name="jac_ornament_atlas">Atlas (ikat)</string>
+    <string name="jac_ornament_cotton">Cotton</string>
+    <string name="jac_ornament_flowers">Flowers</string>
+    <string name="jac_ornament_ice">Snowflakes</string>
+    <string name="jac_ornament_matrix">Matrix</string>
+    <string name="jac_ornament_chrome">Chrome</string>
+    <string name="jac_ornament_military">Military camo</string>
     <string name="jac_ornament_off">None</string>
     <string name="jac_ornament_note">The pattern is drawn faintly along the top and bottom of the chat list. It follows your theme and never covers your chats.</string>
     <string name="jac_security_header">Security</string>

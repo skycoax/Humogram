@@ -495,7 +495,13 @@
     <string name="jac_ornament_header">Узор списка чатов</string>
     <string name="jac_ornament_suzani">Сюзане</string>
     <string name="jac_ornament_geometry">Геометрические звёзды</string>
-    <string name="jac_ornament_flag">Полумесяц и звёзды</string>
+    <string name="jac_ornament_atlas">Атлас (икат)</string>
+    <string name="jac_ornament_cotton">Хлопок</string>
+    <string name="jac_ornament_flowers">Цветы</string>
+    <string name="jac_ornament_ice">Снежинки</string>
+    <string name="jac_ornament_matrix">Матрица</string>
+    <string name="jac_ornament_chrome">Хром</string>
+    <string name="jac_ornament_military">Военный камуфляж</string>
     <string name="jac_ornament_off">Без узора</string>
     <string name="jac_ornament_note">Узор рисуется еле заметно сверху и снизу списка чатов. Он подстраивается под вашу тему и никогда не перекрывает переписку.</string>
     <string name="jac_security_header">Безопасность</string>

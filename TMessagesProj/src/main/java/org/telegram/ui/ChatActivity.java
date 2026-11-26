@@ -1148,6 +1148,7 @@ public class ChatActivity extends BaseFragment implements
 
     public boolean allowExpandPreviewByClick;
     private boolean showSearchAsIcon;
+    private boolean iosChatHeader; // Humogram: see setupIosChatHeader()
     private boolean showAudioCallAsIcon;
     public MessageEnterTransitionContainer messageEnterTransitionContainer;
     private float pullingDownOffset, pullingBottomOffset;
@@ -1361,9 +1362,43 @@ public class ChatActivity extends BaseFragment implements
         });
     }
 
+    /**
+     * Humogram: the chat header laid out like Telegram for iOS. The title and
+     * subtitle sit centred in their glass capsule (upstream's own centred
+     * capsule, which it leaves switched off), the back capsule carries the
+     * unread count ("< 15"), and on the right there is only the chat's avatar:
+     * a tap opens the profile, a long press the menu that sits behind the
+     * three dots on Android - with calls and search in it, as upstream puts
+     * them there whenever they do not fit as icons.
+     */
+    private void setupIosChatHeader() {
+        actionBar.setChatAvatarContainer(avatarContainer);
+        avatarContainer.setActionBar(actionBar);
+        final View icon = headerItem.getIconView();
+        headerItem.getIconView().setImageDrawable(new uz.jac.secure.android.ChatHeaderAvatar(avatarContainer));
+        avatarContainer.setAvatarMirror(icon);
+        headerItem.setOnClickListener(v -> avatarContainer.openProfile(false));
+        // Opened by a long press, so lifting the finger must not close it again
+        // (upstream's press-drag-release closes on a release over nothing).
+        headerItem.setShowSubmenuByMove(false);
+        headerItem.setOnLongClickListener(v -> {
+            if (actionBar.actionBarMenuOnItemClick == null || actionBar.actionBarMenuOnItemClick.canOpenMenu()) {
+                headerItem.toggleSubMenu();
+            }
+            return true;
+        });
+        updateIosBackCount();
+    }
+
+    private void updateIosBackCount() {
+        if (iosChatHeader && actionBar != null) {
+            actionBar.setBackCount(getMessagesStorage().getMainUnreadCount());
+        }
+    }
+
     public void showHeaderItem(boolean show) {
         if (show) {
-            if (chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) {
+            if (attachItem != null && chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) { // Humogram: none on the iOS header
                 if (attachItem != null) {
                     attachItem.setVisibility(View.VISIBLE);
                 }
@@ -2144,7 +2179,7 @@ public class ChatActivity extends BaseFragment implements
                         if (chatMode == MODE_SAVED && getSavedDialogId() == getUserConfig().getClientUserId() || chatMode == 0 && (threadMessageId == 0 || isTopic) && !UserObject.isReplyUser(currentUser) && !isReport()) {
                             editTextItem.setVisibility(View.GONE);
 
-                            if (chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) {
+                            if (attachItem != null && chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) { // Humogram: see showHeaderItem
                                 if (headerItem != null) {
                                     headerItem.setVisibility(View.GONE);
                                 }
@@ -2253,7 +2288,7 @@ public class ChatActivity extends BaseFragment implements
             if (editTextItem != null && !isEditTextItemVisibilitySuppressed) {
                 editTextItem.setVisibility(View.GONE);
             }
-            if (TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) {
+            if (attachItem != null && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) { // Humogram: see showHeaderItem
                 if (headerItem != null) {
                     headerItem.setVisibility(View.GONE);
                 }
@@ -4218,6 +4253,12 @@ public class ChatActivity extends BaseFragment implements
 
         ActionBarMenu menu = actionBar.createMenu();
 
+        // Humogram: the iOS chat header (setupIosChatHeader) on a chat's own
+        // screen; threads, topics, secret chats and the special modes keep
+        // upstream's.
+        iosChatHeader = uz.jac.secure.android.HeaderGlass.ENABLED && chatMode == 0 && threadMessageId == 0 && currentEncryptedChat == null
+            && !isReport() && !UserObject.isReplyUser(currentUser) && avatarContainer.getAvatarImageView().getVisibility() == View.VISIBLE;
+
         if (chatMode == MODE_QUICK_REPLIES && !QuickRepliesController.isSpecial(quickReplyShortcut)) {
             menu.addItem(edit_quick_reply, R.drawable.group_edit).setContentDescription(LocaleController.getString(R.string.Edit));
         }
@@ -4244,7 +4285,7 @@ public class ChatActivity extends BaseFragment implements
 
         if (chatMode == 0 && (threadMessageId == 0 || isTopic) && !UserObject.isReplyUser(currentUser) && !isReport()) {
             TLRPC.UserFull userFull = null;
-            if (currentUser != null) {
+            if (currentUser != null && !iosChatHeader) { // Humogram: on iOS, calls are in the avatar's menu
                 audioCallIconItem = menu.lazilyAddItem(call, R.drawable.call, themeDelegate);
                 audioCallIconItem.setContentDescription(LocaleController.getString(R.string.Call));
                 userFull = getMessagesController().getUserFull(currentUser.id);
@@ -4505,7 +4546,7 @@ public class ChatActivity extends BaseFragment implements
         avatarContainer.updateSubtitle();
         updateTitleIcons();
 
-        if (chatMode == 0 && (!isThreadChat() || isTopic) && !isReport()) {
+        if (chatMode == 0 && (!isThreadChat() || isTopic) && !isReport() && !iosChatHeader) { // Humogram: the avatar stays while typing on iOS
             attachItem = menu.lazilyAddItem(chat_menu_attach, otherIcon, themeDelegate);
             attachItem.onView(cell -> otherIcon.addView(cell.getIconView()));
             attachItem.setOverrideMenuClick(true);
@@ -4558,6 +4599,9 @@ public class ChatActivity extends BaseFragment implements
             ChatObject.isForum(currentChat));
         //actionBar.setChatAvatarContainer(avatarContainer);
         //avatarContainer.setActionBar(actionBar);
+        if (iosChatHeader && headerItem != null) {
+            setupIosChatHeader(); // Humogram
+        }
 
         chatInputViewsContainer = new ChatInputViewsContainer(context);
         chatInputViewsContainer.setClipChildren(false);
@@ -18162,7 +18206,7 @@ public class ChatActivity extends BaseFragment implements
             if (lastWidth != widthSize) {
                 globalIgnoreLayout = false;
                 lastWidth = widthMeasureSpec;
-                if (!inPreviewMode && currentUser != null && currentUser.self) {
+                if (!inPreviewMode && currentUser != null && currentUser.self && !iosChatHeader) { // Humogram: search is in the avatar's menu on iOS
                     SimpleTextView textView = avatarContainer.getTitleTextView();
                     int textWidth = (int) textView.getPaint().measureText(textView.getText(), 0, textView.getText().length());
                     if (widthSize - AndroidUtilities.dp(96 + 56) > textWidth + AndroidUtilities.dp(10)) {
@@ -21813,6 +21857,7 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (id == NotificationCenter.updateInterfaces) {
             int updateMask = (Integer) args[0];
+            updateIosBackCount(); // Humogram
             if ((updateMask & MessagesController.UPDATE_MASK_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_CHAT_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0) {
                 if (currentChat != null) {
                     TLRPC.Chat chat = getMessagesController().getChat(currentChat.id);
@@ -23840,7 +23885,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
                 if (headerItem != null) {
-                    showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode;
+                    showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode && audioCallIconItem != null; // Humogram: none on the iOS header
                     if (userInfo.phone_calls_available) {
                         if (showAudioCallAsIcon) {
                             if (audioCallIconItem != null) {
@@ -29616,6 +29661,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        updateIosBackCount(); // Humogram
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (openImport && getSendMessagesHelper().getImportingHistory(dialog_id) != null) {
@@ -38348,7 +38394,7 @@ public class ChatActivity extends BaseFragment implements
                 if (topicCreateItem != null) {
                     topicCreateItem.setVisibility(View.GONE);
                 }
-            } else if (chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer()) && (currentChat == null || ChatObject.canSendPlain(currentChat))) {
+            } else if (attachItem != null && chatActivityEnterView.hasText() && TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer()) && (currentChat == null || ChatObject.canSendPlain(currentChat))) { // Humogram: see showHeaderItem
                 if (headerItem != null) {
                     headerItem.setVisibility(View.GONE);
                 }

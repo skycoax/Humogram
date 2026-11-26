@@ -357,7 +357,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         storiable = !(object instanceof String);
         currentObject = object;
         currentDrawable = resId;
-        needDivider = divider;
+        needDivider = divider || iosContactStyle; // Humogram: iOS rows always have their hairline
         setWillNotDraw(!needDivider);
         update(0);
     }
@@ -475,6 +475,24 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
 
     private boolean callCellStyle;
+    private boolean iosContactStyle;
+
+    /**
+     * Humogram: a contact row the way Telegram for iOS draws its Contacts list -
+     * 17/15 text in regular weight, a 42dp picture, a 60dp row over a hairline.
+     */
+    public void setIosContactStyle() {
+        iosContactStyle = true;
+        nameTextView.setTypeface(Typeface.DEFAULT);
+        nameTextView.setTextSize(17);
+        nameTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 22, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 28 : 70, 9, LocaleController.isRTL ? 70 : 28, 0));
+        statusTextView.setTextSize(15);
+        statusTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 28 : 70, 34, LocaleController.isRTL ? 70 : 28, 0));
+        avatarImageView.setRoundRadius(dp(21));
+        avatarImageView.setLayoutParams(LayoutHelper.createFrame(42, 42, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 16, 9, LocaleController.isRTL ? 16 : 0, 0));
+        needDivider = true;
+        setWillNotDraw(false);
+    }
 
     public void setCallCellStyle(int padding) {
         callCellStyle = true;
@@ -494,7 +512,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(
             MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(dp(callCellStyle ? 56 : 58) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
+            MeasureSpec.makeMeasureSpec(dp(iosContactStyle ? 60 : callCellStyle ? 56 : 58) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
     }
 
     public void setStatusColors(int color, int onlineColor) {

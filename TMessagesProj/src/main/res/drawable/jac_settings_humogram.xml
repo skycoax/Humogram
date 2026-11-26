@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Humogram: the app's bird for its own row in Settings (SettingsActivity id 25),
+     inset so it sits in the 28dp blue square at the size the bird has on the
+     launcher icon (about 72% of its width). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/humo_bird"
+    android:insetLeft="2dp"
+    android:insetRight="2dp"
+    android:insetTop="2dp"
+    android:insetBottom="2dp" />

@@ -1291,6 +1291,19 @@ public class LocaleController {
         if (localeInfo == null) {
             return 0;
         }
+        // Humogram: "Yangi alifbo" is Uzbek in the new Latin letters - the uz pack,
+        // rewritten as it is read (UzNewAlphabet). Its entry applies uz with the
+        // switch on; any other language turns the switch off.
+        if (uz.jac.secure.android.UzNewAlphabet.isEntry(localeInfo)) {
+            final LocaleInfo uzInfo = getLanguageFromDict("uz");
+            if (uzInfo == null) {
+                return 0;
+            }
+            uz.jac.secure.android.UzNewAlphabet.setOn(true);
+            return applyLanguage(uzInfo, override, init, fromFile, force, currentAccount, onDone);
+        } else if (!init && !"uz".equals(localeInfo.shortName)) {
+            uz.jac.secure.android.UzNewAlphabet.setOn(false);
+        }
         int requestId = 0;
         boolean hasBase = localeInfo.hasBaseLang();
         File pathToFile = localeInfo.getPathToFile();
@@ -1355,6 +1368,7 @@ public class LocaleController {
                 if (hasBase) {
                     localeValues.putAll(getLocaleFileStrings(localeInfo.getPathToFile()));
                 }
+                uz.jac.secure.android.UzNewAlphabet.convertAll(localeValues, localeInfo); // Humogram
             }
             currentLocale = newLocale;
             currentLocaleInfo = localeInfo;
@@ -1422,6 +1436,9 @@ public class LocaleController {
     }
 
     public static String getCurrentLanguageName() {
+        if (uz.jac.secure.android.UzNewAlphabet.isActive()) {
+            return uz.jac.secure.android.UzNewAlphabet.entry().name; // Humogram
+        }
         LocaleInfo localeInfo = getInstance().currentLocaleInfo;
         return localeInfo == null || TextUtils.isEmpty(localeInfo.name) ? getString("LanguageName", R.string.LanguageName) : localeInfo.name;
     }
@@ -2694,6 +2711,14 @@ public class LocaleController {
             int dateHour = rightNow.get(Calendar.HOUR_OF_DAY);
 
             if (dateDay == day && year == dateYear) {
+                // Humogram: within the hour, as Telegram for iOS says it -
+                // "just now", "N minutes ago" - not the clock time.
+                final long minutesAgo = (System.currentTimeMillis() - date) / 60000L;
+                if (minutesAgo >= 0 && minutesAgo < 1) {
+                    return uz.jac.secure.android.JacStrings.get(ApplicationLoader.applicationContext, R.string.jac_last_seen_now);
+                } else if (minutesAgo >= 1 && minutesAgo < 60) {
+                    return LocaleController.formatString(R.string.LastSeenFormatted, LocaleController.formatPluralString("MinutesAgo", (int) minutesAgo, (int) minutesAgo));
+                }
                 return LocaleController.formatString(R.string.LastSeenFormatted, LocaleController.formatString("TodayAtFormatted", R.string.TodayAtFormatted, getInstance().getFormatterDay().format(new Date(date))));
                 /*int diff = (int) (ConnectionsManager.getInstance().getCurrentTime() - date) / 60;
                 if (diff < 1) {
@@ -3170,6 +3195,7 @@ public class LocaleController {
                         editor.commit();
 
                         localeValues = valuesToSet;
+                        uz.jac.secure.android.UzNewAlphabet.convertAll(localeValues, localeInfo); // Humogram
                         currentLocale = newLocale;
                         currentLocaleInfo = localeInfo;
                         if (!TextUtils.isEmpty(currentLocaleInfo.pluralLangCode)) {

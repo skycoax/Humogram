@@ -298,7 +298,9 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         }
 
         searchField = new FragmentSearchField(context, resourceProvider);
-        searchField.setSectionBackground();
+        if (!hasMainTabs) {
+            searchField.setSectionBackground(); // Humogram: on the tab, iOS's plain grey pill
+        }
         searchField.setPivotY(0);
         final ActionBarMenu actionMode = actionBar.createActionMode(false, null);
         actionMode.setBackgroundColor(0);
@@ -353,6 +355,9 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
         searchItem = menu.addItem(search_button, R.drawable.outline_header_search);
         searchItem.setContentDescription(getString(R.string.SearchContacts));
+        if (hasMainTabs) {
+            searchItem.setVisibility(View.GONE); // Humogram: see checkUi_searchButton
+        }
 
         searchField.editText.addTextChangedListener(new SearchTextWatcher(searchField.editText, new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
@@ -406,6 +411,37 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         if (!createSecretChat && !returnAsResult) {
             sortItem = menu.addItem(sort_button, sortByName ? R.drawable.msg_contacts_time : R.drawable.msg_contacts_name);
             sortItem.setContentDescription(getString(R.string.AccDescrContactSorting));
+            if (hasMainTabs) {
+                // Humogram: "+" in the header, where iOS puts "new contact",
+                // instead of the floating button (kept, hidden, for the empty
+                // list's own call to it - see checkUi_floatingButtonVisible).
+                ActionBarMenuItem addItem = menu.addItem(100, R.drawable.msg_add);
+                addItem.setContentDescription(getString(R.string.CreateNewContact));
+                addItem.setOnClickListener(v -> {
+                    if (MessagesController.getInstance(currentAccount).isFrozen()) {
+                        AccountFrozenAlert.show(currentAccount);
+                        return;
+                    }
+                    new NewContactBottomSheet(ContactsActivity.this, getContext()).show();
+                });
+
+                // Humogram: sorting goes top-left, where iOS has its list button,
+                // so the title can sit in the middle. Kept on the line of the
+                // "+" wherever the header puts it.
+                menu.removeView(sortItem);
+                final FrameLayout.LayoutParams sortParams = new FrameLayout.LayoutParams(dp(48), ActionBar.getCurrentActionBarHeight(), Gravity.TOP | Gravity.LEFT);
+                sortParams.leftMargin = dp(6);
+                actionBar.addView(sortItem, sortParams);
+                final View.OnLayoutChangeListener alignSort = (v, l, t, r, b, ol, ot, or, ob) -> {
+                    if (sortItem == null || actionBar.menu == null) {
+                        return;
+                    }
+                    final float menuCenter = actionBar.menu.getTop() + actionBar.menu.getTranslationY() + actionBar.menu.getHeight() / 2f;
+                    sortItem.setTranslationY(menuCenter - (sortItem.getTop() + sortItem.getHeight() / 2f));
+                };
+                sortItem.addOnLayoutChangeListener(alignSort);
+                menu.addOnLayoutChangeListener(alignSort);
+            }
         }
 
         listView = new RecyclerListView(context);
@@ -453,6 +489,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 return result;
             }
         };
+        listViewAdapter.iosStyle = hasMainTabs; // Humogram
         listViewAdapter.setSortType(sortItem != null ? (sortByName ? 1 : 2) : 0, false);
         listViewAdapter.setDisableSections(disableSections);
         listViewAdapter.includeSearch = false;
@@ -534,8 +571,11 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         listView.addEdgeEffectListener(() -> listView.postOnAnimation(() -> {
             blur3_InvalidateBlur();
         }));
-        listView.setSections(true);
-        contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        // Humogram: the tab is a plain list on the page colour, as on iOS.
+        if (!hasMainTabs) {
+            listView.setSections(true); // the argument is the top padding, not on/off
+        }
+        contentView.setBackgroundColor(getThemedColor(hasMainTabs ? Theme.key_windowBackgroundWhite : Theme.key_windowBackgroundGray));
 
         FlickerLoadingView flickerLoadingView = new FlickerLoadingView(context);
         flickerLoadingView.setViewType(FlickerLoadingView.PROFILE_SEARCH_CELL);
@@ -947,6 +987,9 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             floatingButton.setAnimation(R.raw.write_contacts_fab_icon, 44);
             floatingButton.imageView.getAnimatedDrawable().setCurrentFrame(floatingButton.imageView.getAnimatedDrawable().getFramesCount() - 1);
             floatingButton.setContentDescription(getString(R.string.CreateNewContact));
+            if (hasMainTabs) {
+                floatingButton.setButtonVisible(false, false); // Humogram: see the "+" item above
+            }
         }
 
         if (initialSearchString != null) {
@@ -1621,7 +1664,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         final boolean isEmpty = listViewAdapter != null && listViewAdapter.isEmpty();
 
         if (lastIsEmpty != isEmpty || TextUtils.isEmpty(searchField.editText.getHint())) {
-            searchField.editText.setHint(getString(isEmpty ? R.string.SearchPeopleByUsername : R.string.SearchContacts));
+            searchField.editText.setHint(getString(isEmpty ? R.string.SearchPeopleByUsername : R.string.Search)); // Humogram: iOS's field just says Search
             searchField.editText.setContentDescription(getString(isEmpty ? R.string.SearchPeopleByUsername : R.string.SearchContacts));
             lastIsEmpty = isEmpty;
         }
@@ -1633,8 +1676,14 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             final View child = listView.getChildAt(i);
             final int position = listView.getChildAdapterPosition(child);
             if (position == 0) {
-                final RecyclerView.ItemDecoration decoration = listView.getItemDecorationAt(i);
-                decoration.getItemOffsets(AndroidUtilities.rectTmp2, child, listView, listView.mState);
+                // Humogram: the iOS contacts list has no section decoration
+                // (no setSections with main tabs), so there may be none to ask.
+                if (i < listView.getItemDecorationCount()) {
+                    final RecyclerView.ItemDecoration decoration = listView.getItemDecorationAt(i);
+                    decoration.getItemOffsets(AndroidUtilities.rectTmp2, child, listView, listView.mState);
+                } else {
+                    AndroidUtilities.rectTmp2.setEmpty();
+                }
                 top = listView.getY() + (child.getY() - (listViewAdapter.isEmptyWithMainTabs ? 0 : AndroidUtilities.rectTmp2.top));
                 break;
             } else if (position > 0) {
@@ -1656,7 +1705,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private void checkUi_searchButton() {
         final float factor1 = 1f - animatorSearchFieldVisible.getFloatValue();
         final float factor2 = 1f - animatorSearchHasQuery.getFloatValue();
-        final float factor = factor1 * factor2;
+        final float factor = factor1 * factor2 * (hasMainTabs ? 0 : 1); // Humogram: iOS has no search button
         FragmentFloatingButton.setAnimatedVisibility(searchItem, factor);
     }
 
@@ -1668,7 +1717,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     private void checkUi_floatingButtonVisible() {
         if (floatingButton != null && listViewAdapter != null) {
-            floatingButton.setButtonVisible(floatingButtonVisibleByScroll && !searching && !listViewAdapter.isEmpty(), true);
+            floatingButton.setButtonVisible(floatingButtonVisibleByScroll && !searching && !listViewAdapter.isEmpty() && !hasMainTabs, true); // Humogram: "+" is in the header on the tab
         }
     }
 

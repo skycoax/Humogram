@@ -131,6 +131,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 	private UniversalRecyclerView listView;
 	private RecyclerAnimationScrollHelper scrollHelper;
 	private FragmentFloatingButton floatingButton;
+	/** Humogram: the header's "+" does its job, as on iOS. */
+	private static final boolean FLOATING_BUTTON_HIDDEN = true;
 	private FlickerLoadingView flickerLoadingView;
 	private SizeNotifierFrameLayout contentView;
 	private HeaderShadowView headerShadowView;
@@ -746,6 +748,9 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		});
 
 		ActionBarMenu menu = actionBar.createMenu();
+		// Humogram: "new call" in the header, where iOS puts it, instead of the
+		// floating button (see floatingButtonHidden).
+		menu.addItem(11, R.drawable.menu_call_create).setOnClickListener(v -> openCreateCall());
 		otherItem = menu.addItem(10, R.drawable.ic_ab_other);
 		otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
 		otherItem.setOnClickListener(v -> showItemOptions());
@@ -870,7 +875,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 				int firstViewTop = topChild != null ? topChild.getTop() : 0;
 
 				if (dy != 0 && scrollUpdated) {
-					floatingButton.setButtonVisible(dy < 0, true);
+					floatingButton.setButtonVisible(dy < 0 && !FLOATING_BUTTON_HIDDEN, true);
 				}
 				scrollUpdated = true;
 
@@ -894,6 +899,9 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		floatingButton.setContentDescription(getString(R.string.Call));
 		floatingButton.setOnClickListener(v -> openCreateCall());
 		contentView.addView(floatingButton, FragmentFloatingButton.createDefaultLayoutParams());
+		if (FLOATING_BUTTON_HIDDEN) {
+			floatingButton.setButtonVisible(false, false);
+		}
 
 		topPanelLayout = new DialogsActivityTopPanelLayout(context);
 		topPanelLayout.setPadding(dp(11), dp(21), dp(11), dp(21));

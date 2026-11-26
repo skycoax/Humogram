@@ -79,7 +79,8 @@ public final class RateApp {
         });
     }
 
-    private static void openStore(Activity activity) {
+    /** The Play listing, in the store app or on the web. Also {@link AppUpdate}'s fallback. */
+    static void openStore(Activity activity) {
         try {
             final Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + PLAY_PACKAGE));
             intent.setPackage("com.android.vending");

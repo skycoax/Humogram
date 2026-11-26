@@ -38,4 +38,9 @@
     <string name="jac_2fa_video_error">Couldn\'t load the video. Check the connection and tap the screen to try again.</string>
 
     <string name="jac_peers_note">Telegram channels and bots about cyber safety. They are run by their owners; Humogram is not affiliated with them.</string>
+
+    <!-- The "Edit" button at the top left of the chat list (iOS's own short word for it). -->
+    <string name="jac_chats_edit">Edit</string>
+    <!-- "last seen" under a minute ago (LocaleController.formatDateOnline), as Telegram for iOS says it -->
+    <string name="jac_last_seen_now">last seen just now</string>
 </resources>

@@ -220,7 +220,11 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
 
             setWillNotDraw(false);
             iconView = new AdaptiveIconImageView(context);
-            iconView.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
+            // Humogram: the icon fills its tile, as on the home screen - a thin
+            // gap is left only for the selection ring - and shows as much of
+            // the picture as a launcher does (72 of 108dp).
+            iconView.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3));
+            iconView.setBackgroundOuterPadding(AndroidUtilities.dp(29));
             addView(iconView, LayoutHelper.createLinear(58, 58, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
@@ -232,7 +236,7 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
             outlinePaint.setStyle(Paint.Style.STROKE);
             outlinePaint.setStrokeWidth(Math.max(2, AndroidUtilities.dp(0.5f)));
 
-            fillPaint.setColor(Color.WHITE);
+            fillPaint.setColor(Color.TRANSPARENT); // Humogram: no white card behind a full-size icon
         }
 
         @Override
@@ -341,7 +345,12 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
 
         private void updatePath() {
             path.rewind();
-            path.addCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth() - getPaddingLeft() - getPaddingRight(), getHeight() - getPaddingTop() - getPaddingBottom()) / 2f, Path.Direction.CW);
+            // Humogram: the familiar rounded-square app icon (as on iOS and most
+            // launchers), not a circle.
+            final float side = Math.min(getWidth() - getPaddingLeft() - getPaddingRight(), getHeight() - getPaddingTop() - getPaddingBottom());
+            final float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            final float r = Math.max(side * 0.2f, AndroidUtilities.dp(ICONS_ROUND_RADIUS) - getPaddingLeft()); // concentric with the tile
+            path.addRoundRect(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f, r, r, Path.Direction.CW);
         }
     }
 }

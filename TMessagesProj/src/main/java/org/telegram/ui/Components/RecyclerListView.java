@@ -3588,7 +3588,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         } else {
             sectionBackgroundPaint.setShadowLayer(0, 0, 0, 0);
         }
-        sectionBackgroundPaint.setColor(multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), alpha));
+        sectionBackgroundPaint.setColor(multAlpha(Theme.getSectionBackgroundColor(resourcesProvider), alpha)); // Humogram: see Theme
         if (topRadius == bottomRadius) {
             if (SharedConfig.shadowsInSections) {
                 canvas.drawRoundRect(rect, topRadius, topRadius, sectionBackgroundStrokePaint);
@@ -3695,7 +3695,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (prev && next && !forceRound) {
             prev = top(child) >= rect.top;
             next = bottom(child) <= rect.bottom;
-            if (prev && next) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            if (prev && next) return Theme.createRoundRectDrawable(0, Theme.getSectionBackgroundColor(resourcesProvider)); // Humogram: see Theme
         }
         final Path clipPath = new Path();
         if (!prev && !next || forceRound) {
@@ -3716,7 +3716,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 canvas.save();
                 canvas.translate(-child.getX(), -child.getY());
                 canvas.clipPath(clipPath);
-                paint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), paint.getAlpha()));
+                paint.setColor(ColorUtils.setAlphaComponent(Theme.getSectionBackgroundColor(resourcesProvider), paint.getAlpha())); // Humogram: see Theme
                 canvas.drawRect(rect, paint);
                 canvas.restore();
             }

@@ -206,6 +206,45 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.chatAvatarContainer = chatAvatarContainer;
     }
 
+    // Humogram: the iOS chat header's back button - the chevron and, beside it
+    // in the same capsule, the unread count ("< 15"). Only with a centred chat
+    // title (setChatAvatarContainer); the title capsule keeps clear of it on
+    // both sides, so it stays centred.
+    private boolean backCountEnabled;
+    private String backCountText;
+    private TextPaint backCountPaint;
+    private int backCountWidth;
+
+    public void setBackCount(int count) {
+        backCountEnabled = true;
+        final String text = count > 0 ? LocaleController.formatNumber(count, ',') : null;
+        if (TextUtils.equals(text, backCountText)) {
+            return;
+        }
+        backCountText = text;
+        if (text != null && backCountPaint == null) {
+            backCountPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            backCountPaint.setTypeface(AndroidUtilities.bold());
+            backCountPaint.setTextSize(dp(16));
+        }
+        backCountWidth = text == null ? 0 : (int) Math.ceil(backCountPaint.measureText(text));
+        if (backButtonImageView != null) {
+            // The chevron moves to the capsule's start, the count follows it.
+            if (text == null) {
+                backButtonImageView.setPadding(dp(1), 0, 0, 0);
+            } else {
+                backButtonImageView.setPadding(0, 0, dp(10) + getBackCountExtra(), 0);
+            }
+        }
+        requestLayout();
+        invalidate();
+    }
+
+    /** How much wider than the round back button the back capsule is. */
+    private int getBackCountExtra() {
+        return backCountText == null ? 0 : Math.max(0, backCountWidth - dp(7));
+    }
+
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
         setupGlass(factory, colorProvider, false);
     }
@@ -217,6 +256,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         setClipChildren(false);
         glassMode = true;
         glassModeIsForum = isForum;
+        // Humogram: buttons made before this lose their glass circle
+        // (createItemBackground) - the capsules drawn below are the glass here.
+        if (backButtonImageView != null) {
+            backButtonImageView.setBackgroundDrawable(createItemBackground(itemsBackgroundColor, false));
+        }
 
         glassDrawable = factory.create(this)
             .setColorProvider(colorProvider)
@@ -241,6 +285,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (menu != null) {
             menu.setTranslationX(-dp(10));
             menu.setGlassMode(true);
+            menu.updateItemsBackgroundColor(); // Humogram: see above
         }
         if (actionMode != null) {
             actionMode.setTranslationX(-dp(10));
@@ -264,7 +309,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         backButtonImageView = new ImageView(getContext());
         backButtonImageView.setScaleType(ImageView.ScaleType.CENTER);
-        backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
+        backButtonImageView.setBackgroundDrawable(createItemBackground(itemsBackgroundColor, false));
         backButtonImageView.setPadding(dp(1), 0, 0, 0);
         addView(backButtonImageView, LayoutHelper.createFrame(54, 54, Gravity.LEFT | Gravity.TOP));
 
@@ -1090,7 +1135,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (drawable instanceof BackDrawable) {
                 ((BackDrawable) drawable).setRotation(0, true);
             }
-            backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
+            backButtonImageView.setBackgroundDrawable(createItemBackground(itemsBackgroundColor, false));
         }
     }
 
@@ -1368,6 +1413,36 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         additionalTextLeft = x;
     }
 
+    /**
+     * Humogram: titles sit in the middle of the bar, as they do on iOS, on every
+     * screen whose title is the ActionBar's own text. The title keeps clear of
+     * the back button and of the menu by the same distance on both sides, so it
+     * is centred on the screen rather than on the gap between them; when the
+     * two sides leave too little room it goes back to Telegram's left-aligned
+     * place. Screens that hang their own views off the title's left edge opt
+     * out with {@link #setCenterTitleAllowed}, and so does anything using
+     * {@link #setAdditionalTextLeft}.
+     */
+    public static boolean centerTitles = true;
+    private boolean centerTitleDenied;
+    /** The symmetric inset the titles were measured with; 0 = Telegram's left layout. */
+    private int centeredTitleInset;
+
+    public void setCenterTitleAllowed(boolean allowed) {
+        if (centerTitleDenied == allowed) {
+            centerTitleDenied = !allowed;
+            requestLayout();
+        }
+    }
+
+    private int centeredTitleX(SimpleTextView view, int fallback) {
+        if (centeredTitleInset <= 0 || view == null) {
+            return fallback;
+        }
+        final int content = Math.min(view.getMeasuredWidth(), view.getTextWidth() + view.getSideDrawablesSize());
+        return Math.max(centeredTitleInset, (getMeasuredWidth() - content) / 2);
+    }
+
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -1390,7 +1465,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
-            backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54), MeasureSpec.EXACTLY), actionBarHeightSpec);
+            backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54) + getBackCountExtra(), MeasureSpec.EXACTLY), actionBarHeightSpec); // Humogram: + the count
             textLeft = dp(AndroidUtilities.isTablet() ? 80 : 72);
         } else {
             textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
@@ -1423,9 +1498,21 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         }
 
+        // Humogram: see centerTitles.
+        centeredTitleInset = 0;
+        if (centerTitles && !centerTitleDenied && additionalTextLeft == 0 && !isSearchFieldVisible && (menu == null || !menu.searchFieldVisible())) {
+            final boolean hasBack = backButtonImageView != null && backButtonImageView.getVisibility() != GONE;
+            final int leftEdge = hasBack ? (glassMode ? dp(76) : textLeft) : (glassMode ? dp(24) : textLeft);
+            final int rightEdge = (menu != null && menu.getVisibility() != GONE ? menu.getMeasuredWidth() : 0) + dp(16) + titleRightMargin;
+            final int inset = Math.max(leftEdge, rightEdge);
+            if (width - inset * 2 >= dp(120)) {
+                centeredTitleInset = inset;
+            }
+        }
+
         for (int i = 0; i < 2; i++) {
             if (titleTextView[0] != null && titleTextView[0].getVisibility() != GONE || subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
-                int availableWidth = width - (menu != null ? menu.getMeasuredWidth() : 0) - dp(16) - textLeft - titleRightMargin;
+                int availableWidth = centeredTitleInset > 0 ? width - centeredTitleInset * 2 : width - (menu != null ? menu.getMeasuredWidth() : 0) - dp(16) - textLeft - titleRightMargin;
 
                 if (((fromBottom && i == 0) || (!fromBottom && i == 1)) && overlayTitleAnimation && titleAnimationRunning) {
                     titleTextView[i].setTextSize(glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
@@ -1487,6 +1574,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (child.getVisibility() == GONE || child == titleTextView[0] || child == titleTextView[1] || child == additionalSubTitleOverlayContainer || child == subtitleTextView || child == menu || child == backButtonImageView || child == additionalSubtitleTextView || child == avatarSearchImageView) {
                 continue;
             }
+            if (backCountEnabled && child == chatAvatarContainer && child.getLayoutParams() instanceof MarginLayoutParams) {
+                // Humogram: the centred title keeps clear of the back capsule
+                // on both sides (setBackCount).
+                final MarginLayoutParams lp = (MarginLayoutParams) child.getLayoutParams();
+                lp.leftMargin = lp.rightMargin = dp(52) + getBackCountExtra();
+            }
             measureChildWithMargins(child, widthMeasureSpec, 0, MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY), 0);
         }
     }
@@ -1531,21 +1624,25 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         textTop = (getCurrentActionBarHeight() - titleTextView[i].getTextHeight()) / 2;
                     }
                 }
-                titleTextView[i].layout(textLeft, additionalTop + textTop - titleTextView[i].getPaddingTop(), textLeft + titleTextView[i].getMeasuredWidth(), additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
+                final int titleLeft = centeredTitleX(titleTextView[i], textLeft); // Humogram: see centerTitles
+                titleTextView[i].layout(titleLeft, additionalTop + textTop - titleTextView[i].getPaddingTop(), titleLeft + titleTextView[i].getMeasuredWidth(), additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
             }
         }
         if (additionalSubTitleOverlayContainer != null) {
             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - additionalSubTitleOverlayContainer.getMeasuredHeight()) / 2 - dp(2);
-            additionalSubTitleOverlayContainer.layout(textLeft, additionalTop + textTop, textLeft + additionalSubTitleOverlayContainer.getMeasuredWidth(), additionalTop + textTop + additionalSubTitleOverlayContainer.getMeasuredHeight());
+            final int overlayLeft = centeredTitleInset > 0 ? Math.max(centeredTitleInset, (getMeasuredWidth() - additionalSubTitleOverlayContainer.getMeasuredWidth()) / 2) : textLeft;
+            additionalSubTitleOverlayContainer.layout(overlayLeft, additionalTop + textTop, overlayLeft + additionalSubTitleOverlayContainer.getMeasuredWidth(), additionalTop + textTop + additionalSubTitleOverlayContainer.getMeasuredHeight());
         }
         if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - subtitleTextView.getTextHeight()) / 2 - dp(2);
-            subtitleTextView.layout(textLeft, additionalTop + textTop, textLeft + subtitleTextView.getMeasuredWidth(), additionalTop + textTop + subtitleTextView.getTextHeight());
+            final int subtitleLeft = centeredTitleX(subtitleTextView, textLeft);
+            subtitleTextView.layout(subtitleLeft, additionalTop + textTop, subtitleLeft + subtitleTextView.getMeasuredWidth(), additionalTop + textTop + subtitleTextView.getTextHeight());
         }
 
         if (additionalSubtitleTextView != null && additionalSubtitleTextView.getVisibility() != GONE) {
             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - additionalSubtitleTextView.getTextHeight()) / 2 - dp(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 1 : 1);
-            additionalSubtitleTextView.layout(textLeft, additionalTop + textTop, textLeft + additionalSubtitleTextView.getMeasuredWidth(), additionalTop + textTop + additionalSubtitleTextView.getTextHeight());
+            final int additionalLeft = centeredTitleX(additionalSubtitleTextView, textLeft);
+            additionalSubtitleTextView.layout(additionalLeft, additionalTop + textTop, additionalLeft + additionalSubtitleTextView.getMeasuredWidth(), additionalTop + textTop + additionalSubtitleTextView.getTextHeight());
         }
 
         if (avatarSearchImageView != null) {
@@ -1763,6 +1860,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return occupyStatusBar;
     }
 
+    /**
+     * Humogram: what a header button is drawn on. On the stock header it is the
+     * round glass Telegram for iOS puts behind its navigation bar buttons
+     * ({@link uz.jac.secure.android.HeaderGlass}); in action mode, on bars a
+     * screen paints itself and on a glass header (the chat screen, which draws
+     * its own capsules behind the buttons), upstream's plain ripple.
+     */
+    Drawable createItemBackground(int color, boolean actionMode) {
+        if (!actionMode && !glassMode && uz.jac.secure.android.HeaderGlass.isStockHeader(color, resourcesProvider)) {
+            return new uz.jac.secure.android.HeaderGlass(uz.jac.secure.android.HeaderGlass.CIRCLE, resourcesProvider);
+        }
+        return Theme.createSelectorDrawable(color);
+    }
+
     public void setItemsBackgroundColor(int color, boolean isActionMode) {
         if (isActionMode) {
             itemsActionModeBackgroundColor = color;
@@ -1777,7 +1888,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         } else {
             itemsBackgroundColor = color;
             if (backButtonImageView != null) {
-                backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
+                backButtonImageView.setBackgroundDrawable(createItemBackground(itemsBackgroundColor, false));
             }
             if (menu != null) {
                 menu.updateItemsBackgroundColor();
@@ -2162,11 +2273,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
+        // Humogram: the back capsule's count (setBackCount), folded away in
+        // search and action mode.
+        final float backCountAlpha = backCountText == null || !hasBackButton ? 0f : (1f - Math.max(actionModeFactor, searchFieldVisibleAlpha)) * backButtonImageView.getAlpha();
+        final int backExtra = (int) (getBackCountExtra() * (backCountText == null || !hasBackButton ? 0f : 1f - Math.max(actionModeFactor, searchFieldVisibleAlpha)));
+
         if (glassDrawable != null && !glassOnlyBack) {
             final int menuWidthWithPadding = menuWidth + (hasForcedMenuWidth ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
-            final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, p + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
+            final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, p + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue()) + (chatAvatarContainer != null ? Math.max(0, backExtra + p + s - Math.max(menuWidthWithPadding, p + s)) : 0);
 
-            final int leftDefault = lerp(hasBackButton ? s + p : 0, s + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
+            final int leftDefault = lerp(hasBackButton ? s + p : 0, s + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue()) + (chatAvatarContainer != null ? backExtra : 0);
             final int rightDefault = getWidth() - rightOffset;
             final int widthDefault = rightDefault - leftDefault;
             final int left, right;
@@ -2187,7 +2303,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawable.draw(canvas);
         }
         if (glassDrawableBack != null && hasBackButton) {
-            glassDrawableBack.setBounds(0, t, s + p * 2, b);
+            glassDrawableBack.setBounds(0, t, s + p * 2 + backExtra, b); // Humogram: + the count
             glassDrawableBack.draw(canvas);
         }
         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack) {
@@ -2212,6 +2328,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
 
         super.dispatchDraw(canvas);
+
+        if (backCountAlpha > 0 && backCountPaint != null) {
+            // Humogram: the count beside the chevron, in the chevron's colour.
+            backCountPaint.setColor(itemsColor);
+            backCountPaint.setAlpha((int) (backCountPaint.getAlpha() * backCountAlpha));
+            final Paint.FontMetrics fm = backCountPaint.getFontMetrics();
+            final float baseline = (t + b) / 2f - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(backCountText, backButtonImageView.getX() + dp(33), baseline, backCountPaint);
+        }
     }
 
     public void setForceSkipTouches(boolean forceSkipTouches) {
@@ -2278,6 +2403,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private boolean adaptiveBackground, adaptiveBackgroundHideTitle;
+
+    /** Humogram: whether this bar fades in its background only once its list is scrolled. */
+    public boolean isAdaptiveBackground() {
+        return adaptiveBackground;
+    }
     private int adaptive_topColorKey;
     private int adaptive_lowerColorKey;
     private boolean onTop = true;

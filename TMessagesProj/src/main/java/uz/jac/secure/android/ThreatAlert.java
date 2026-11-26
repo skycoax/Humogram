@@ -549,11 +549,11 @@ public final class ThreatAlert {
         pending.clear();
         JacAlarm.stop();
         final BaseFragment last = LaunchActivity.getLastFragment();
-        if (last == null || last instanceof HumogramSettingsActivity || last instanceof PhoneCheckActivity) {
+        if (last == null || last instanceof DeviceScanActivity || last instanceof PhoneCheckActivity) {
             return;
         }
         final boolean signedIn = UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated();
-        last.presentFragment(signedIn ? new HumogramSettingsActivity() : new PhoneCheckActivity());
+        last.presentFragment(signedIn ? new DeviceScanActivity() : new PhoneCheckActivity());
     }
 
     // ------------------------------------------------------------------

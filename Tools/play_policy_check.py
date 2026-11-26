@@ -162,32 +162,53 @@ def check_app_name_is_ours():
 
 
 def check_single_launcher_identity():
-    """One launcher alias. Alternative icons were Telegram's plane in liveries.
+    """One identity in the launcher: Humogram's.
 
-    A third-party app that can dress itself as Telegram is the Impersonation
-    policy squarely, and the enum in LauncherIconController must stay in step
-    with the manifest -- setIcon() calls setComponentEnabledSetting on every
-    value, so an enum entry without an alias throws.
+    Upstream's alternative icons were Telegram's plane in liveries -- a
+    third-party app that can dress itself as Telegram is the Impersonation
+    policy squarely, so they are gone. Since 1.0.15 there are alternatives
+    again, but only Humogram's own bird (`HumoIcon*`, picture
+    `@mipmap/humo_icon_N`, off until picked). Anything else in the launcher
+    fails here.
+
+    The enum in LauncherIconController must stay in step with the manifest --
+    setIcon() calls setComponentEnabledSetting on every value, so an enum entry
+    without an alias throws.
     """
     manifest = read(MANIFEST)
     # Only aliases that put an entry in the launcher count. CallsActivity is an
     # activity-alias too, and counting it made this check fail on a correct
     # manifest -- a check that cries wolf gets switched off, so it has to be
     # exact about what it is looking for.
-    aliases = [
-        re.search(r'android:name="([^"]+)"', block).group(1)
-        for block in re.findall(r'<activity-alias\b.*?</activity-alias>', manifest, re.S)
-        if 'android.intent.category.LAUNCHER' in block and re.search(r'android:name="([^"]+)"', block)
-    ]
-    check('exactly one launcher activity-alias', len(aliases) == 1, 'found: %r' % (aliases,))
+    aliases = {}
+    for block in re.findall(r'<activity-alias\b.*?</activity-alias>', manifest, re.S):
+        name = re.search(r'android:name="([^"]+)"', block)
+        if 'android.intent.category.LAUNCHER' not in block or not name:
+            continue
+        aliases[name.group(1).rsplit('.', 1)[-1]] = block
+
+    check('exactly one default launcher alias', list(aliases).count('DefaultIcon') == 1,
+          'found: %r' % (list(aliases),))
+    strangers = []
+    for key, block in aliases.items():
+        if key == 'DefaultIcon':
+            continue
+        icon = re.search(r'android:icon="([^"]+)"', block)
+        enabled = re.search(r'android:enabled="([^"]+)"', block)
+        if not (key.startswith('HumoIcon')
+                and icon and re.fullmatch(r'@mipmap/humo_icon_\d+', icon.group(1))
+                and enabled and enabled.group(1) == 'false'):
+            strangers.append(key)
+    check('alternative launcher icons are Humogram\'s own and off by default', not strangers,
+          'not HumoIcon* with @mipmap/humo_icon_N and enabled="false": %r' % (strangers,))
 
     controller = os.path.join(JAVA, 'org', 'telegram', 'ui', 'LauncherIconController.java')
     if os.path.exists(controller):
         body = read(controller)
         enum_block = re.search(r'public enum LauncherIcon \{(.*?)\}', body, re.S)
-        entries = re.findall(r'^\s{8}([A-Z_]+)\(', enum_block.group(1), re.M) if enum_block else []
-        check('LauncherIcon enum matches the manifest', len(entries) == len(aliases),
-              'enum %r vs aliases %r' % (entries, aliases))
+        keys = re.findall(r'^\s{8}[A-Z_]+\("([A-Za-z]+)"', enum_block.group(1), re.M) if enum_block else []
+        check('LauncherIcon enum matches the manifest', sorted(keys) == sorted(aliases),
+              'enum %r vs aliases %r' % (keys, list(aliases)))
 
 
 def check_splash_is_ours():

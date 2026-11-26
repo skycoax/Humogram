@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Русский — названия двух собственных тем Humogram в списке тем
+  (org.telegram.ui.ActionBar.Theme.ThemeInfo#getName).
+-->
+<resources>
+    <string name="jac_theme_mono">Humogram</string>
+    <string name="jac_theme_mono_dark">Humogram тёмная</string>
+</resources>

@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- O'zbekcha — kutib olish ekrani slaydlari (uz.jac.secure.android.IntroSlides).
+     Birinchi slayd izohi — Telegram API shartlari talab qiladigan belgi. -->
 <resources>
-    <string name="jac_intro_t2">Telefonni tekshiring</string>
-    <string name="jac_intro_t3">Virusli fayllardan himoya</string>
-    <string name="jac_intro_t4">Xavfli havolalardan himoya</string>
-    <string name="jac_intro_t5">Akkaunt himoyasi</string>
-    <string name="jac_intro_t6">Hammasi tayyor</string>
+    <string name="jac_intro_k1">Xavfsizroq muloqot</string>
+    <string name="jac_intro_s1">Telegram API asosidagi norasmiy ilova.</string>
 
-    <string name="jac_intro_m1">Telefoningizni viruslardan himoya qiladigan xavfsiz messenjer.\nTelegram API asosidagi norasmiy ilova.</string>
-    <string name="jac_intro_m2">Ro‘yxatdan o‘tmasdan ham telefoningizni viruslarga tekshiring.</string>
-    <string name="jac_intro_m3">Chatdagi xavfli APK fayllar qizil rangda belgilanadi va ochishdan oldin ogohlantiradi.</string>
-    <string name="jac_intro_m4">Soxta va o‘g‘irlaydigan havolalar bloklanadi.</string>
-    <string name="jac_intro_m5">Akkauntingizni ikki bosqichli parol bilan o‘g‘irlanishdan saqlang.</string>
-    <string name="jac_intro_m6">Xavfsiz foydalanishni boshlang.</string>
+    <string name="jac_intro_k2">Virus tekshiruvi</string>
+    <string name="jac_intro_a2">Har bir ilova.</string>
+    <string name="jac_intro_b2">Tekshirilgan.</string>
+    <string name="jac_intro_s2">Ilovalar va yuklangan APK fayllar shu telefonning oʻzida tekshiriladi.</string>
+
+    <string name="jac_intro_k3">Tahdid signali</string>
+    <string name="jac_intro_a3">Xavf boʻlsa —</string>
+    <string name="jac_intro_b3">darhol bilasiz.</string>
+    <string name="jac_intro_s3">Qizil oyna va baland signal. Media ovozi oʻchiq boʻlsa ham eshitiladi.</string>
+
+    <string name="jac_intro_k4">Xavfli havolalar</string>
+    <string name="jac_intro_a4">Fishing havola?</string>
+    <string name="jac_intro_b4">Qizil rangda.</string>
+    <string name="jac_intro_s4">Xavfli saytni ochishdan oldin ikki bosqichli tasdiq soʻraladi.</string>
+
+    <string name="jac_intro_k5">Notanish saytlar</string>
+    <string name="jac_intro_a5">Notanish sayt?</string>
+    <string name="jac_intro_b5">Avval oʻylang.</string>
+    <string name="jac_intro_s5">Nomaʼlum havola ham ogohlantiradi. Xato boʻlsa — bir bosishda tekshiruvga yuboring.</string>
+
+
 </resources>

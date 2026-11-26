@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The device check, as rows on {@link HumogramSettingsActivity} under the
+ * The device check, as rows on {@link DeviceScanActivity} under the
  * virus scanner: root, USB debugging, security updates and the account's
  * cloud password, each ending in a green tick or an "!"
  * ({@link CheckupStatusDrawable}). Tapping a row says what the check means and,

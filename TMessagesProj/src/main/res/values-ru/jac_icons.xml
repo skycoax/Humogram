@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Названия альтернативных иконок приложения. -->
+<resources>
+    <string name="jac_icon_atlas">Атлас</string>
+    <string name="jac_icon_gold">Золото</string>
+    <string name="jac_icon_pearl">Жемчуг</string>
+    <string name="jac_icon_lapis">Лазурит</string>
+    <string name="jac_icon_chrome">Хром</string>
+    <string name="jac_icon_cotton">Хлопок</string>
+    <string name="jac_icon_flowers">Цветы</string>
+    <string name="jac_icon_ice">Лёд</string>
+    <string name="jac_icon_matrix">Матрица</string>
+    <string name="jac_icon_military">Военный</string>
+</resources>

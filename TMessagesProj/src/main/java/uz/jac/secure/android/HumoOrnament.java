@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ComposeShader;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -15,6 +16,7 @@ import android.graphics.Shader;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.Theme;
 
 /**
  * The Uzbek lattice, banded along the edges of a page.
@@ -66,6 +68,18 @@ import org.telegram.messenger.R;
  * and it is the only test that stays correct for a downloaded theme nobody has
  * seen. It cannot be fooled, because the input is the very colour the ornament
  * will be composited over.
+ *
+ * <h3>Why a theme without hue gets an ornament without hue</h3>
+ *
+ * The two inks below are the brand's blues, and on a coloured theme that is
+ * right: the band is the one place the textile's own colour is allowed in. The
+ * Mono themes are the exception. They are black and white on purpose, and a
+ * lattice in indigo at a quarter strength is exactly a blue-grey smear across
+ * the top of a page that has no other blue on it. So the theme is asked what
+ * colour it writes the app's name in ({@code key_telegram_color_dialogsLogo},
+ * the one key the brand is read from): if that has no hue, the band is drawn
+ * in the page's plain ink instead. Asked of the key and not of the theme's
+ * name, so a downloaded monochrome theme gets the same treatment.
  *
  * <h3>Lifetime</h3>
  *
@@ -148,6 +162,7 @@ public final class HumoOrnament {
     private final int[] builtForPage = new int[2];
     private final int[] builtForHeight = new int[2];
     private final int[] builtForRes = new int[2];
+    private final int[] builtForInk = new int[2];
     private final boolean[] built = new boolean[2];
 
     /**
@@ -184,17 +199,21 @@ public final class HumoOrnament {
         if (wantRes == 0) {
             return;
         }
+        boolean darkPage = ColorUtils.calculateLuminance(pageColour) < 0.5f;
+        // Two themes can share a page colour and differ only in this (Day and
+        // Mono are both white), so the ink is part of what a build is for.
+        final int ink = inkFor(darkPage);
         if (!built[fadeDirection]
                 || pageColour != builtForPage[fadeDirection]
                 || height != builtForHeight[fadeDirection]
-                || wantRes != builtForRes[fadeDirection]) {
-            build(context, fadeDirection, pageColour, height, wantRes);
+                || wantRes != builtForRes[fadeDirection]
+                || ink != builtForInk[fadeDirection]) {
+            build(context, fadeDirection, pageColour, height, wantRes, ink);
         }
         Paint paint = paints[fadeDirection];
         if (paint == null) {
             return;
         }
-        boolean darkPage = ColorUtils.calculateLuminance(pageColour) < 0.5f;
         paint.setAlpha((int) ((darkPage ? BAND_ON_DARK : BAND_ON_LIGHT) * multiplier));
 
         // The gradient is built in the band's own space, 0..height, so the band
@@ -211,11 +230,29 @@ public final class HumoOrnament {
         canvas.restore();
     }
 
-    private void build(Context context, int direction, int pageColour, int height, int tileResId) {
+    /**
+     * The brand blue for this polarity - or, on a theme that writes the app's
+     * name without hue, plain black or white. See the class comment.
+     */
+    private static int inkFor(boolean darkPage) {
+        try {
+            final int brand = Theme.getColor(Theme.key_telegram_color_dialogsLogo);
+            final int r = Color.red(brand), g = Color.green(brand), b = Color.blue(brand);
+            if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 8) {
+                return darkPage ? 0xFFFFFFFF : 0xFF000000;
+            }
+        } catch (Throwable ignored) {
+            // No theme to ask: the brand's own ink is the safe answer.
+        }
+        return darkPage ? INK_ON_DARK : INK_ON_LIGHT;
+    }
+
+    private void build(Context context, int direction, int pageColour, int height, int tileResId, int ink) {
         built[direction] = true;
         builtForPage[direction] = pageColour;
         builtForHeight[direction] = height;
         builtForRes[direction] = tileResId;
+        builtForInk[direction] = ink;
 
         // Re-decode only when the chosen texture changes, not per band and not
         // per frame. The shader below wraps this bitmap, so both bands share one
@@ -254,8 +291,6 @@ public final class HumoOrnament {
         Shader fade = new LinearGradient(0, 0, 0, height, colours, stops, Shader.TileMode.CLAMP);
         paints[direction].setShader(new ComposeShader(lattice, fade, PorterDuff.Mode.DST_IN));
 
-        boolean darkPage = ColorUtils.calculateLuminance(pageColour) < 0.5f;
-        paints[direction].setColorFilter(new PorterDuffColorFilter(
-                darkPage ? INK_ON_DARK : INK_ON_LIGHT, PorterDuff.Mode.SRC_IN));
+        paints[direction].setColorFilter(new PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN));
     }
 }

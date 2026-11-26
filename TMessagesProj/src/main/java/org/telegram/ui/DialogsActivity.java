@@ -504,6 +504,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
     private ActionBarMenuItem optionsItem;
+    // Humogram: the iOS header of the chat list (see isIosMainList): "Edit" on
+    // the left, new story and new message on the right, the proxy shield when
+    // one is set up - instead of the overflow menu and the two floating buttons.
+    private ActionBarMenuItem editItem;
+    private ActionBarMenuItem storyItem;
+    private ActionBarMenuItem composeItem;
+    private ActionBarMenuItem proxyItem;
+    private boolean proxyItemVisible;
+    private boolean editModeEntry;
     private ActionBarMenuItem speedItem;
     public static boolean switchingTheme;
     private ActionBarMenuItem doneItem;
@@ -941,6 +950,63 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         private Rect blurBounds = new Rect();
 
+        /**
+         * Humogram: the top of the iOS chat list. The chats scroll on under the
+         * header and are faded out there in the page colour - solid at the top
+         * of the screen, thinning down the header, gone a little below it - as
+         * Telegram for iOS does, instead of upstream's hard cut and shadow line.
+         * Drawn over the list and under every header child (title, buttons,
+         * search, stories, folder tabs), then the ornament band goes back on top.
+         */
+        private final Paint iosFadePaint = new Paint();
+        private android.graphics.LinearGradient iosFadeShader;
+        private int iosFadeColor;
+        private final android.graphics.Matrix iosFadeMatrix = new android.graphics.Matrix();
+
+        private final Paint iosSolidPaint = new Paint();
+
+        private void drawIosHeaderFade(Canvas canvas, float solidUntil, float fadeEnd) {
+            final int color = getThemedColor(Theme.key_windowBackgroundWhite);
+            if (iosFadeShader == null || iosFadeColor != color) {
+                iosFadeColor = color;
+                iosFadeShader = org.telegram.ui.ActionBar.ActionBarLayout.smoothFade(color | 0xFF000000);
+                iosFadePaint.setShader(iosFadeShader);
+            }
+            iosSolidPaint.setColor(color);
+            if (solidUntil > 0) {
+                canvas.drawRect(0, 0, getMeasuredWidth(), solidUntil, iosSolidPaint);
+            }
+            final float top = Math.max(0, solidUntil);
+            final float bottom = fadeEnd;
+            // the folder tabs turn to thinner glass once chats run under them
+            if (filterTabsView != null && filterTabsView.getBackground() != null) {
+                final int a = (int) (255 * lerp(1f, 0.55f, animatorShadowVisible.getFloatValue()));
+                if (filterTabsView.getBackground().getAlpha() != a) {
+                    filterTabsView.getBackground().setAlpha(a);
+                }
+            }
+            if (bottom <= 0) {
+                return;
+            }
+            iosFadeMatrix.reset();
+            iosFadeMatrix.setScale(1, Math.max(1, bottom - solidUntil));
+            iosFadeMatrix.postTranslate(0, solidUntil);
+            iosFadeShader.setLocalMatrix(iosFadeMatrix);
+            canvas.drawRect(0, top, getMeasuredWidth(), bottom, iosFadePaint);
+            humoOrnament.drawBand(canvas, getContext(), getMeasuredWidth(),
+                    getActionBarTop(), dp(uz.jac.secure.android.HumoOrnament.TOP_BAND_DP),
+                    uz.jac.secure.android.HumoOrnament.FADE_DOWN, color, 1f);
+        }
+
+        private View lastVisibleViewPage() {
+            for (int i = viewPages.length - 1; i >= 0; i--) {
+                if (viewPages[i] != null && viewPages[i].getVisibility() == View.VISIBLE) {
+                    return viewPages[i];
+                }
+            }
+            return null;
+        }
+
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
             if (child == blurredView) {
@@ -954,8 +1020,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 canvas.save();
 
                 final boolean doNotClip = child == topPanelLayout || child == filterTabsView;
+                // Humogram: on the iOS list the chats run on under the header and
+                // fade out there (drawIosHeaderFade) instead of being cut at its edge.
+                final boolean iosFade = isIosHeaderFade();
                 if (!doNotClip) {
-                    canvas.clipRect(0, -getY() + getActionBarTop() + getActionBarFullHeight(), getMeasuredWidth(), getMeasuredHeight());
+                    canvas.clipRect(0, -getY() + (iosFade ? 0 : getActionBarTop() + getActionBarFullHeight()), getMeasuredWidth(), getMeasuredHeight());
                 }
                 if (slideFragmentProgress != 1f) {
                     if (slideFragmentLite) {
@@ -968,6 +1037,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 result = super.drawChild(canvas, child, drawingTime);
                 canvas.restore();
+                if (!iosFade && child == viewPages[0] && filterTabsView != null && filterTabsView.getBackground() != null
+                        && filterTabsView.getBackground().getAlpha() != 255) {
+                    filterTabsView.getBackground().setAlpha(255); // Humogram: back to solid glass (search, selection)
+                }
+                if (iosFade && child == lastVisibleViewPage()) {
+                    // solid under the header, then the fade across the folder tabs
+                    final float headerBottom = -getY() + getActionBarTop() + getActionBarFullHeight();
+                    float fadeEnd = headerBottom + dp(48);
+                    if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && filterTabsView.getAlpha() > 0) {
+                        fadeEnd = Math.max(fadeEnd, filterTabsView.getY() + filterTabsView.getHeight() * filterTabsView.getAlpha() + dp(44));
+                    }
+                    // ...only while chats run under it: at rest the fade would
+                    // lie over the first row and show its top edge as a line.
+                    final float solidUntil = headerBottom - dp(10);
+                    drawIosHeaderFade(canvas, solidUntil, AndroidUtilities.lerp(solidUntil, fadeEnd, animatorShadowVisible.getFloatValue()));
+                }
             } else if (child == actionBar && slideFragmentProgress != 1f) {
                 canvas.save();
                 if (slideFragmentLite) {
@@ -1114,11 +1199,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             // dimmed away for search (the search page paints over this one) and
             // for selection mode (the action-mode bar is its own surface, and a
             // pattern behind it reads as a rendering fault).
-            humoOrnament.drawBand(canvas, getContext(), getMeasuredWidth(),
-                    top, dp(uz.jac.secure.android.HumoOrnament.TOP_BAND_DP),
-                    uz.jac.secure.android.HumoOrnament.FADE_DOWN,
-                    getThemedColor(Theme.key_windowBackgroundWhite),
-                    (1f - Utilities.clamp(searchAnimationProgress, 1f, 0f)) * (1f - progressToActionMode));
+            if (!isIosHeaderFade()) { // Humogram: otherwise drawn over the fade, see drawIosHeaderFade
+                humoOrnament.drawBand(canvas, getContext(), getMeasuredWidth(),
+                        top, dp(uz.jac.secure.android.HumoOrnament.TOP_BAND_DP),
+                        uz.jac.secure.android.HumoOrnament.FADE_DOWN,
+                        getThemedColor(Theme.key_windowBackgroundWhite),
+                        (1f - Utilities.clamp(searchAnimationProgress, 1f, 0f)) * (1f - progressToActionMode));
+            }
 
             tabsYOffset = 0;
             storiesYOffset = 0;
@@ -3008,6 +3095,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 .add(NotificationCenter.currentUserPremiumStatusChanged);
 
             globalObserversGroup.add(NotificationCenter.didSetPasscode);
+            // Humogram: AppUpdate posts this when Google Play's answer about a
+            // newer Humogram changes; the hint at the top of the list follows.
+            globalObserversGroup.add(NotificationCenter.appUpdateAvailable);
         }
         observersGroup
             .add(NotificationCenter.messagesDeleted)
@@ -3285,7 +3375,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      * the two is ever visible.
      */
     private void applyHumoTitleMark(SimpleTextView titleTextView) {
-        if (titleTextView == null || logoDrawable == null || !hasMainTabs) {
+        // Humogram: the iOS-style list is titled "Chats" without the mark - see
+        // DialogStoriesCell.IOS_TITLE for why.
+        if (titleTextView == null || logoDrawable == null || !hasMainTabs || isIosMainList()) {
             return;
         }
         titleTextView.setDrawablePadding(dp(8));
@@ -3549,7 +3641,61 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
-        if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+        if (initialDialogsType == DIALOGS_TYPE_DEFAULT && isIosMainList()) {
+            // Humogram: the chat list's header the way iOS has it. What the
+            // overflow menu held has a home elsewhere: a new group is the first
+            // row of "New message", Saved Messages and the settings are on the
+            // Settings tab, night mode is in Chat settings - and the proxy, the
+            // one entry people need in a hurry, gets the shield iOS shows.
+            if (proxyDrawable != null) {
+                proxyItem = menu.addItem(102, proxyDrawable);
+                proxyItem.setContentDescription(getString(R.string.ProxySettings));
+                proxyItem.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
+                proxyItem.setVisibility(View.GONE);
+            }
+            storyItem = menu.addItem(100, R.drawable.msg_stories_add);
+            storyItem.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
+            storyItem.setOnClickListener(v -> openStoriesRecorder());
+            composeItem = menu.addItem(101, R.drawable.outline_profile_edit_24);
+            // The one filled button, in the colours of the floating one it replaces.
+            composeItem.setBackground(new uz.jac.secure.android.HeaderGlass(uz.jac.secure.android.HeaderGlass.ACCENT, getResourceProvider()));
+            composeItem.setIconColor(uz.jac.secure.android.HeaderGlass.accentContentColor(getResourceProvider()));
+            composeItem.setContentDescription(getString(R.string.NewMessageTitle));
+            composeItem.setOnClickListener(v -> {
+                if (MessagesController.getInstance(currentAccount).isFrozen()) {
+                    AccountFrozenAlert.show(currentAccount);
+                    return;
+                }
+                openWriteContacts();
+            });
+
+            editItem = new ActionBarMenuItem(context, null, getThemedColor(Theme.key_actionBarDefaultSelector), getThemedColor(Theme.key_actionBarDefaultIcon), true);
+            editItem.setText(uz.jac.secure.android.JacStrings.get(context, R.string.jac_chats_edit));
+            editItem.setBackground(new uz.jac.secure.android.HeaderGlass(uz.jac.secure.android.HeaderGlass.CAPSULE, getResourceProvider()));
+            editItem.setPadding(dp(10), 0, dp(10), 0);
+            editItem.setContentDescription(getString(R.string.Edit));
+            // On the same line as the buttons on the right, wherever this
+            // screen puts that line: centred on the menu rather than placed by
+            // a margin that would have to know about the status bar and the
+            // glass header's padding.
+            final FrameLayout.LayoutParams editParams = new FrameLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, ActionBar.getCurrentActionBarHeight(), Gravity.TOP | Gravity.LEFT);
+            editParams.leftMargin = dp(10);
+            actionBar.addView(editItem, editParams);
+            editItem.setOnClickListener(v -> enterEditMode());
+            final View.OnLayoutChangeListener alignEdit = (v, l, t, r, b, ol, ot, or, ob) -> {
+                if (editItem == null || actionBar.menu == null) {
+                    return;
+                }
+                final float menuCenter = actionBar.menu.getTop() + actionBar.menu.getTranslationY() + actionBar.menu.getHeight() / 2f;
+                editItem.setTranslationY(menuCenter - (editItem.getTop() + editItem.getHeight() / 2f));
+                if (dialogStoriesCell != null) {
+                    dialogStoriesCell.setCenterMinLeft(editItem.getRight() + dp(8));
+                }
+            };
+            editItem.addOnLayoutChangeListener(alignEdit);
+            menu.addOnLayoutChangeListener(alignEdit);
+            checkUi_itemOptionsVisibility();
+        } else if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
             optionsItem.setOnClickListener(v -> {
@@ -3637,7 +3783,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 // an AppName entry saying "Telegram". Going through it renamed
                 // the app only until the pack synced, after which every user
                 // saw Telegram again. app_name is ours and exists in no pack.
-                actionBar.setTitle(ApplicationLoader.applicationContext.getResources().getString(R.string.app_name), statusDrawable);
+                actionBar.setTitle(isIosMainList()
+                    ? getString(R.string.MainTabsChats) // Humogram: iOS titles the list "Chats"
+                    : ApplicationLoader.applicationContext.getResources().getString(R.string.app_name), statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
@@ -4002,6 +4150,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             public void onItemClick(int id) {
                 if ((id == SearchViewPager.forwardItemId || id == SearchViewPager.gotoItemId || id == SearchViewPager.deleteItemId || id == SearchViewPager.speedItemId) && searchViewPager != null) {
                     searchViewPager.onActionBarItemClick(id);
+                    return;
+                }
+                // Humogram: "Edit" opens the selection with nothing in it; until
+                // a chat is picked, the actions have nothing to act on.
+                if (id != -1 && actionBar.isActionModeShowed() && selectedDialogs.isEmpty()) {
                     return;
                 }
                 if (id == -1) {
@@ -4909,7 +5062,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         });
 
-        if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+        if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT && !isIosMainList()) { // Humogram: it points at the floating camera, which the iOS header replaces
             if (MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("storyhint", true)) {
                 storyHint = new HintView2(context, HintView2.DIRECTION_RIGHT)
                         .setRounding(8)
@@ -6186,6 +6339,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 MessagesController.getInstance(currentAccount).removeSuggestion(0, "SETUP_PASSKEY");
                 updateDialogsHint();
             });
+        } else if (folderId == 0 && communityId == 0 && uz.jac.secure.android.AppUpdate.shouldShowHint(getContext())) {
+            // Humogram: Google Play has a newer Humogram for this phone. Optional
+            // from start to finish: a tap starts Play's own background update, a
+            // second tap installs it once downloaded, the cross puts the offer
+            // away for a few days (AppUpdate). Ranked above the rating hint -
+            // asking for a rating of the version about to be replaced is the
+            // wrong way round.
+            dialogsHintCellVisible = true;
+            dialogsHintCell.setOnClickListener(v -> uz.jac.secure.android.AppUpdate.onHintTap(getParentActivity()));
+            dialogsHintCell.setText(
+                uz.jac.secure.android.AppUpdate.hintTitle(getContext()),
+                uz.jac.secure.android.AppUpdate.hintText(getContext()));
+            dialogsHintCell.setOnCloseListener(v -> {
+                uz.jac.secure.android.AppUpdate.onHintClosed(getContext());
+                updateDialogsHint();
+            });
         } else if (folderId == 0 && communityId == 0 && uz.jac.secure.android.HumogramConfig.shouldShowRateHint(getContext())) {
             // Humogram: ask for a rating — a tap opens Google Play's own rating
             // sheet (RateApp) — pinned at the top of the chat list until the
@@ -7245,6 +7414,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             // Humogram: no cloud password on the account — say so, once per
             // launch (TwoStepReminder).
             uz.jac.secure.android.TwoStepReminder.maybeShow(this);
+            // Humogram: ask Google Play whether a newer Humogram is out - at a
+            // cold start, then every few hours. Silent; it only ever puts a
+            // hint at the top of this list (AppUpdate).
+            uz.jac.secure.android.AppUpdate.check(getContext());
         }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
@@ -9074,7 +9247,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateFloatingButtonVisibility(boolean animated) {
-        final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
+        final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden)
+            && !isIosMainList(); // Humogram: compose and story live in the header there
 
         if (floatingButton3 != null) {
             floatingButton3.setButtonVisible(isVisible, animated);
@@ -9109,6 +9283,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 storyHint.show();
             }
             this.storiesEnabled = storiesEnabled;
+            checkUi_itemOptionsVisibility(); // Humogram: the header's story item
         }
 
         if (floatingButton3 == null) {
@@ -10241,7 +10416,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void showOrUpdateActionMode(long dialogId, View cell) {
-        addOrRemoveSelectedDialog(dialogId, cell);
+        if (!editModeEntry) { // Humogram: see enterEditMode
+            addOrRemoveSelectedDialog(dialogId, cell);
+        }
         boolean updateAnimated = false;
         if (actionBar.isActionModeShowed()) {
             if (selectedDialogs.isEmpty()) {
@@ -10483,6 +10660,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final boolean connected = currentConnectionState == ConnectionsManager.ConnectionStateConnected || currentConnectionState == ConnectionsManager.ConnectionStateUpdating;
         proxyMenuSubItem.setSubtext(getString(proxyEnabled ? (connected ? R.string.MenuProxyConnected : R.string.MenuProxyConnecting) : R.string.MenuProxyDisabled));
         proxyDrawable.setConnected(proxyEnabled, connected, animated);
+        // Humogram: the shield in the iOS header, on the same terms as the
+        // overflow menu's proxy row it replaces.
+        final String proxyAddress = preferences.getString("proxy_ip", "");
+        proxyItemVisible = proxyEnabled && !TextUtils.isEmpty(proxyAddress)
+            || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
+        checkUi_itemOptionsVisibility();
     }
 
     private AnimatorSet doneItemAnimator;
@@ -10984,6 +11167,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             showNextSupportedSuggestion();
             updateDialogsHint();
             checkEmailConfig();
+        } else if (id == NotificationCenter.appUpdateAvailable) {
+            updateDialogsHint(); // Humogram: the "update available" hint (AppUpdate)
         } else if (id == NotificationCenter.forceImportContactsStart) {
             if (floatingButton3 != null) {
                 floatingButton3.setProgressVisible(true, true);
@@ -14298,7 +14483,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void checkUi_searchFieldHint() {
         final boolean topics = getRightSlidingProgress() > 0.5f;
-        final String hint = getString(topics ? R.string.SearchTopics : R.string.SearchChats);
+        // Humogram: iOS's field just says "Search".
+        final String hint = getString(topics ? R.string.SearchTopics : isIosMainList() ? R.string.Search : R.string.SearchChats);
 
         fragmentSearchField.editText.setContentDescription(hint);
         fragmentSearchField.editText.setHint(hint);
@@ -14331,6 +14517,42 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor1 * factor2 * factor3;
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
+        // Humogram: the iOS header's items come and go with the menu they replace.
+        FragmentFloatingButton.setAnimatedVisibility(editItem, factor);
+        FragmentFloatingButton.setAnimatedVisibility(composeItem, factor);
+        FragmentFloatingButton.setAnimatedVisibility(storyItem, storiesEnabled ? factor : 0);
+        FragmentFloatingButton.setAnimatedVisibility(proxyItem, proxyItemVisible ? factor : 0);
+    }
+
+    /**
+     * Humogram: the main chat list, which wears the iOS header - not the
+     * archive, a community, a picker or a search opened from a link.
+     */
+    private boolean isIosMainList() {
+        return initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0 && communityId == 0 && searchString == null;
+    }
+
+    /**
+     * Humogram: whether the header fades over the list (ContentView.drawIosHeaderFade)
+     * - the plain iOS list at rest; search, selection, a forum opened at the
+     * side and previews keep upstream's cut.
+     */
+    private boolean isIosHeaderFade() {
+        return isIosMainList() && !inPreviewMode && searchAnimationProgress == 0f && progressToActionMode == 0f
+                && (rightSlidingDialogContainer == null || !rightSlidingDialogContainer.hasFragment());
+    }
+
+    /** Humogram: "Edit" - the selection mode with nothing selected yet, as iOS's Edit. */
+    private void enterEditMode() {
+        if (actionBar == null || actionBar.isActionModeShowed() || viewPages == null || viewPages[0] == null) {
+            return;
+        }
+        editModeEntry = true;
+        try {
+            showOrUpdateActionMode(0, null);
+        } finally {
+            editModeEntry = false;
+        }
     }
 
     private void checkUi_itemPasscodeVisibility() {
@@ -14361,7 +14583,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_itemSearchVisibility() {
-        final float factor0 = isSupportSearch() ? 1 : 0;
+        // Humogram: iOS has no search button - the field under the title is it.
+        final float factor0 = isSupportSearch() && !isIosMainList() ? 1 : 0;
         final float factor1 = animatorSearchButtonVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
@@ -14531,7 +14754,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         final float headerShadowAlphaBase = Math.max(animatorShadowVisible.getFloatValue(), getRightSlidingProgress()) * (1f - searchAnimationProgress) * (1f - searchAnimationProgress);
-        if (headerShadowAlphaBase == 0) {
+        if (headerShadowAlphaBase == 0 || isIosHeaderFade()) { // Humogram: the fade is the edge
             return;
         }
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Русский - «Вышла новая версия Humogram» (uz.jac.secure.android.AppUpdate):
+  полоса над списком чатов в трёх состояниях и строка «Проверить обновления»
+  внизу страницы Humogram. Обновление необязательное, поэтому слова только
+  предлагают.
+-->
+<resources>
+    <string name="jac_update_hint_title">Доступно обновление Humogram</string>
+    <string name="jac_update_hint_text">Вышла новая версия. Нажмите, чтобы обновить.</string>
+    <string name="jac_update_downloading_title">Обновление загружается…</string>
+    <string name="jac_update_downloading_percent">Обновление загружается… %1$d%%</string>
+    <string name="jac_update_downloading_text">Приложением можно пользоваться дальше.</string>
+    <string name="jac_update_ready_title">Обновление загружено</string>
+    <string name="jac_update_ready_text">Нажмите, чтобы установить. Приложение перезапустится.</string>
+    <string name="jac_update_check">Проверить обновления</string>
+    <string name="jac_update_latest">У вас установлена последняя версия Humogram.</string>
+    <string name="jac_update_in_progress">Обновление уже загружается.</string>
+</resources>

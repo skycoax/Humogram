@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Names of Humogram's own two themes (white and black, in Telegram for iOS'
+  colours) in the theme list (org.telegram.ui.ActionBar.Theme.ThemeInfo#getName).
+  The themes themselves are assets/mono.attheme and assets/monodark.attheme,
+  built by Tools/mono_theme.py; "mono" is only their historical key.
+-->
+<resources>
+    <string name="jac_theme_mono">Humogram</string>
+    <string name="jac_theme_mono_dark">Humogram Dark</string>
+</resources>

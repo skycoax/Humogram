@@ -408,7 +408,7 @@ public final class DeviceScanLaunch {
         try {
             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, text, subtext,
                     JacStrings.get(fragment.getParentActivity(), R.string.jac_devscan_review),
-                    () -> fragment.presentFragment(new HumogramSettingsActivity())).show();
+                    () -> fragment.presentFragment(new DeviceScanActivity())).show();
         } catch (Throwable t) {
             FileLog.e(t);
         }
@@ -420,7 +420,7 @@ public final class DeviceScanLaunch {
             if (review) {
                 factory.createSimpleBulletin(rawIcon, text,
                         JacStrings.get(fragment.getParentActivity(), R.string.jac_devscan_review),
-                        () -> fragment.presentFragment(new HumogramSettingsActivity())).show();
+                        () -> fragment.presentFragment(new DeviceScanActivity())).show();
             } else {
                 factory.createSimpleBulletin(rawIcon, text).show();
             }

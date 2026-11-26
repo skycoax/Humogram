@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ilova ikonkalari nomlari. -->
+<resources>
+    <string name="jac_icon_atlas">Atlas</string>
+    <string name="jac_icon_gold">Oltin</string>
+    <string name="jac_icon_pearl">Marvarid</string>
+    <string name="jac_icon_lapis">Lojuvard</string>
+    <string name="jac_icon_chrome">Xrom</string>
+    <string name="jac_icon_cotton">Paxta</string>
+    <string name="jac_icon_flowers">Gullar</string>
+    <string name="jac_icon_ice">Muz</string>
+    <string name="jac_icon_matrix">Matritsa</string>
+    <string name="jac_icon_military">Harbiy</string>
+</resources>

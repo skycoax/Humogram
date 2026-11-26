@@ -46,11 +46,14 @@ public final class JacStrings {
     }
 
     public static String get(Context context, int resId) {
-        return localized(context).getString(resId);
+        return UzNewAlphabet.maybe(localized(context).getString(resId));
     }
 
     public static String get(Context context, int resId, Object... formatArgs) {
-        return localized(context).getString(resId, formatArgs);
+        // the pattern is rewritten, never the names and file names put into it
+        final Context localized = localized(context);
+        final String pattern = UzNewAlphabet.maybe(localized.getString(resId));
+        return String.format(localized.getResources().getConfiguration().locale, pattern, formatArgs);
     }
 
     /**

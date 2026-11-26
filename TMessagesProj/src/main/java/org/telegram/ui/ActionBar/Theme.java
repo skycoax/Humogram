@@ -2362,6 +2362,11 @@ public class Theme {
                 return getString(R.string.ThemeDay);
             } else if ("Night".equals(name)) {
                 return getString(R.string.ThemeNight);
+            } else if (MONO_LIGHT.equals(name)) {
+                // Humogram: our themes, named from our own strings.
+                return uz.jac.secure.android.JacStrings.get(ApplicationLoader.applicationContext, R.string.jac_theme_mono);
+            } else if (MONO_DARK.equals(name)) {
+                return uz.jac.secure.android.JacStrings.get(ApplicationLoader.applicationContext, R.string.jac_theme_mono_dark);
             }
             return info != null ? info.title : name;
         }
@@ -2478,9 +2483,11 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name)) {
+            // Humogram: MONO_DARK / MONO_LIGHT are built-in too. Without a name
+            // here they would fall through to reading pathToFile, which is null.
+            if ("Dark Blue".equals(name) || "Night".equals(name) || MONO_DARK.equals(name)) {
                 isDark = DARK;
-            } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
+            } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name) || MONO_LIGHT.equals(name)) {
                 isDark = LIGHT;
             }
             if (isDark == UNKNOWN) {
@@ -3028,6 +3035,10 @@ public class Theme {
     };
 
     public static int DEFALT_THEME_ACCENT_ID = 99;
+    // Humogram: the two monochrome themes the app opens in - white for day,
+    // black for night. Their colours are built by Tools/mono_theme.py.
+    public static final String MONO_LIGHT = "Mono";
+    public static final String MONO_DARK = "Mono Dark";
     public static int selectedAutoNightType = AUTO_NIGHT_TYPE_NONE;
     public static boolean autoNightScheduleByLocation;
     public static float autoNightBrighnessThreshold = 0.25f;
@@ -4727,6 +4738,33 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
 
+        // Humogram: the app's own look, and what it opens in - a white theme
+        // and a black one in Telegram for iOS' colours (Tools/mono_theme.py;
+        // "Mono" is only the key they were first saved under). They take no
+        // accent options: their accent is iOS's blue, fixed.
+        // "Blue" stays defaultTheme, because that field does not mean "the
+        // theme a new install gets" - it means "the theme whose colours are
+        // the defaults table" (see getColor), and that is still Classic.
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MONO_LIGHT;
+        themeInfo.assetName = "mono.attheme";
+        themeInfo.previewBackgroundColor = 0xffffffff;
+        themeInfo.previewInColor = 0xffededf0;
+        themeInfo.previewOutColor = 0xff2b88f5;
+        themeInfo.sortIndex = 0;
+        themes.add(currentDayTheme = themeInfo);
+        themesDict.put(MONO_LIGHT, themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MONO_DARK;
+        themeInfo.assetName = "monodark.attheme";
+        themeInfo.previewBackgroundColor = 0xff161616; // a step off black, so the tile has an edge on a black page
+        themeInfo.previewInColor = 0xff262628;
+        themeInfo.previewOutColor = 0xff41728a;
+        themeInfo.sortIndex = 0;
+        themes.add(themeInfo);
+        themesDict.put(MONO_DARK, currentNightTheme = themeInfo);
+
         String themesString = themeConfig.getString("themes2", null);
 
         int remoteVersion = themeConfig.getInt("remote_version", 0);
@@ -4774,6 +4812,26 @@ public class Theme {
 
         ThemeInfo applyingTheme = null;
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        // Humogram: the day/night switch (a dozen copies of it across the app)
+        // goes back to "lastDayTheme" / "lastDarkTheme" and, finding nothing,
+        // to Classic and Dark Blue. Name the monochrome pair there once, for
+        // every side the user has never chosen a theme for - so a new install,
+        // and an old one that was left on the stock look, toggle between white
+        // and black. A side the user did choose is left exactly as it was.
+        if (!themeConfig.getBoolean("humogramMonoDefault", false)) {
+            SharedPreferences.Editor editor = themeConfig.edit().putBoolean("humogramMonoDefault", true);
+            // The "custom" tile at the end of the theme strip remembers its own
+            // pair; forget it too, or it would go on previewing Classic.
+            if (preferences.getString("theme", null) == null) {
+                editor.putString("lastDayTheme", MONO_LIGHT);
+                editor.remove("lastDayCustomTheme").remove("lastDayCustomThemeAccentId");
+            }
+            if (preferences.getString("nighttheme", null) == null) {
+                editor.putString("lastDarkTheme", MONO_DARK);
+                editor.remove("lastDarkCustomTheme").remove("lastDarkCustomThemeAccentId");
+            }
+            editor.commit();
+        }
         try {
             final ThemeInfo themeDarkBlue = themesDict.get("Dark Blue");
 
@@ -4992,7 +5050,8 @@ public class Theme {
             throw new RuntimeException(e);
         }
         if (applyingTheme == null) {
-            applyingTheme = defaultTheme;
+            // Humogram: nothing stored means the monochrome theme, not Classic.
+            applyingTheme = currentDayTheme;
         } else {
             currentDayTheme = applyingTheme;
         }
@@ -5558,7 +5617,9 @@ public class Theme {
                     new int[][]{StateSet.WILD_CARD},
                     new int[]{color}
             );
-            return new BaseCell.RippleDrawableSafe(colorStateList, new ColorDrawable(getColor(backgroundColor, resourcesProvider)), maskDrawable);
+            // Humogram: a row's own "white" background is the section card's colour (see getSectionBackgroundColor).
+            final int fill = backgroundColor == key_windowBackgroundWhite ? getSectionBackgroundColor(resourcesProvider) : getColor(backgroundColor, resourcesProvider);
+            return new BaseCell.RippleDrawableSafe(colorStateList, new ColorDrawable(fill), maskDrawable);
         } else {
             return createSelectorDrawable(color, 2);
         }
@@ -7225,7 +7286,7 @@ public class Theme {
         } else {
             ThemeInfo dayTheme = currentDayTheme;
             if (dayTheme != null && dayTheme.isDark() && selectedAutoNightType != AUTO_NIGHT_TYPE_NONE && defaultTheme != null) {
-                dayTheme = defaultTheme;
+                dayTheme = themesDict.get(MONO_LIGHT); // Humogram: our light theme, not Classic
             }
             if (currentTheme != dayTheme && (currentTheme == null || dayTheme != null && currentTheme.isDark() != dayTheme.isDark())) {
                 isInNigthMode = false;
@@ -7242,12 +7303,13 @@ public class Theme {
             return false;
         }
         boolean currentThemeDeleted = false;
+        // Humogram: a deleted theme gives way to the monochrome pair.
         if (currentTheme == themeInfo) {
-            applyTheme(defaultTheme, true, false, false);
+            applyTheme(themesDict.get(MONO_LIGHT), true, false, false);
             currentThemeDeleted = true;
         }
         if (themeInfo == currentNightTheme) {
-            currentNightTheme = themesDict.get("Dark Blue");
+            currentNightTheme = themesDict.get(MONO_DARK);
         }
 
         themeInfo.removeObservers();
@@ -7630,10 +7692,11 @@ public class Theme {
                         File file = new File(info.pathToFile);
                         file.delete();
                         boolean isNightTheme = false;
+                        // Humogram: as in deleteTheme - fall back to the monochrome pair.
                         if (currentDayTheme == info) {
-                            currentDayTheme = defaultTheme;
+                            currentDayTheme = themesDict.get(MONO_LIGHT);
                         } else if (currentNightTheme == info) {
-                            currentNightTheme = themesDict.get("Dark Blue");
+                            currentNightTheme = themesDict.get(MONO_DARK);
                             isNightTheme = true;
                         }
                         if (currentTheme == info) {
@@ -10564,6 +10627,21 @@ public class Theme {
 
     public static boolean isCurrentThemeDay() {
         return !getActiveTheme().isDark();
+    }
+
+    /**
+     * Humogram: the colour of the rounded section cards (RecyclerListView
+     * sections). Upstream paints them in windowBackgroundWhite, the key the chat
+     * list is painted in too; Telegram for iOS keeps its dark lists black and
+     * lifts the cards to a raised grey - on our dark theme the dialog colour.
+     * Every other theme gets exactly what upstream gives it.
+     */
+    public static int getSectionBackgroundColor(ResourcesProvider resourcesProvider) {
+        final ThemeInfo theme = currentTheme;
+        if (resourcesProvider == null && theme != null && MONO_DARK.equals(theme.name)) {
+            return getColor(key_dialogBackground);
+        }
+        return getColor(key_windowBackgroundWhite, resourcesProvider);
     }
 
     public static boolean isHome(ThemeAccent accent) {

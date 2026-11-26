@@ -312,7 +312,9 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                 }
                 if (localeInfo != null) {
                     LocaleController.LocaleInfo prevLocale = LocaleController.getInstance().getCurrentLocaleInfo();
-                    boolean sameLang = prevLocale == localeInfo;
+                    // Humogram: Uzbek and "Yangi alifbo" are one pack with a switch (UzNewAlphabet).
+                    boolean sameLang = uz.jac.secure.android.UzNewAlphabet.isChecked(localeInfo);
+                    uz.jac.secure.android.UzNewAlphabet.setOn(uz.jac.secure.android.UzNewAlphabet.isEntry(localeInfo));
 
                     final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
                     if (!sameLang) {
@@ -464,6 +466,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
         }
         Collections.sort(sortedLanguages, comparator);
         Collections.sort(unofficialLanguages, comparator);
+        uz.jac.secure.android.UzNewAlphabet.placeIn(sortedLanguages); // Humogram: "Yangi alifbo" next to Uzbek
     }
 
     @Override
@@ -708,7 +711,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                             textSettingsCell.setTextAndValueAndCheck(localeInfo.name, localeInfo.nameEnglish, false, false, !last);
                         }
                     }
-                    textSettingsCell.setChecked(localeInfo == LocaleController.getInstance().getCurrentLocaleInfo());
+                    textSettingsCell.setChecked(uz.jac.secure.android.UzNewAlphabet.isChecked(localeInfo)); // Humogram
                     break;
                 }
                 case VIEW_TYPE_SHADOW: {

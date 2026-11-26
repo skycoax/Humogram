@@ -153,7 +153,13 @@
     <string name="jac_ornament_header">Suhbatlar ro‘yxati naqshi</string>
     <string name="jac_ornament_suzani">So‘zana</string>
     <string name="jac_ornament_geometry">Geometrik yulduzlar</string>
-    <string name="jac_ornament_flag">Yarim oy va yulduzlar</string>
+    <string name="jac_ornament_atlas">Atlas (abr)</string>
+    <string name="jac_ornament_cotton">Paxta</string>
+    <string name="jac_ornament_flowers">Gullar</string>
+    <string name="jac_ornament_ice">Qor parchalari</string>
+    <string name="jac_ornament_matrix">Matritsa</string>
+    <string name="jac_ornament_chrome">Xrom</string>
+    <string name="jac_ornament_military">Harbiy kamuflyaj</string>
     <string name="jac_ornament_off">Naqshsiz</string>
     <string name="jac_ornament_note">Naqsh suhbatlar ro‘yxatining yuqori va past qismida juda xira chiziladi. U mavzuingizga moslashadi va suhbatlaringizni hech qachon to‘smaydi.</string>
     <string name="jac_security_header">Xavfsizlik</string>

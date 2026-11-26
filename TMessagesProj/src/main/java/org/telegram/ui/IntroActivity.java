@@ -93,12 +93,6 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class IntroActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private final static int ICON_WIDTH_DP = 200, ICON_HEIGHT_DP = 150;
-    // Humogram: the side of the app-icon artwork shown at the top, centred in
-    // the ICON_HEIGHT_DP band — sized as an icon, not the oversized GL logo.
-    private final static int ICON_ART_DP = 120;
-
-    private final Object pagerHeaderTag = new Object(),
-            pagerMessageTag = new Object();
 
     private final int currentAccount = UserConfig.selectedAccount;
 
@@ -110,7 +104,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     // Humogram: "Check phone" under "Start Messaging" -- the virus scanner,
     // usable before (and without) signing in.
     private TextView checkPhoneButton;
-    private FrameLayout frameLayout2;
+    // Humogram: the slides' phones sink behind this, under the dots and buttons.
+    private View bottomFade;
     private FrameLayout frameContainerView;
 
     private RLottieDrawable darkThemeDrawable;
@@ -119,12 +114,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private boolean justCreated = false;
     private boolean startPressed = false;
     
-    private CharSequence[] titles;
-    private String[] messages;
     private int currentViewPagerPage;
     private EGLThread eglThread;
-    // Humogram: the welcome-icon pulse; cancelled in onFragmentDestroy.
-    private android.animation.Animator introIconAnim;
+    // Humogram: the first slide rises in once, when the screen opens.
+    private boolean entrancePlayed;
     private long currentDate;
     private boolean justEndDragging;
     private boolean dragging;
@@ -140,29 +133,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public boolean onFragmentCreate() {
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", System.currentTimeMillis()).apply();
 
-        // Humogram: the onboarding slides describe Humogram's own features —
-        // phone virus check, dangerous-file and link protection, account
-        // protection — not Telegram's. Slide 1's title is set to the app name
-        // in createView. Read through JacStrings so they follow the app's
-        // chosen language (uz first), not the device locale.
-        final android.content.Context ctx = ApplicationLoader.applicationContext;
-        titles = new CharSequence[]{
-                null,
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_t2),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_t3),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_t4),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_t5),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_t6)
-        };
-        messages = new String[]{
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_m1),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_m2),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_m3),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_m4),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_m5),
-                uz.jac.secure.android.JacStrings.get(ctx, R.string.jac_intro_m6)
-        };
-        // Humogram: first launch should come up in Uzbek. Also triggered from
+        // Humogram: the slides themselves are uz.jac.secure.android.IntroSlides -
+        // Humogram's features, not Telegram's. First launch should come up in Uzbek. Also triggered from
         // ApplicationLoader, but doing it here too makes sure it runs by the
         // time the very first screen is built.
         uz.jac.secure.android.JacDefaultLanguage.ensureFirstLaunch();
@@ -171,14 +143,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public View createView(Context context) {
-        // Humogram: plain text, not Telegram's wordmark. See DialogsActivity
-        // for the same change; this is the very first screen of a first launch,
-        // so it was the worst of the three.
-        // Resources directly -- see DialogsActivity: the language pack
-        // overrides Page1Title with "Telegram".
-        titles[0] = context.getResources().getString(R.string.app_name);
-
-
         actionBar.setAddToContainer(false);
 
         ScrollView scrollView = new ScrollView(context);
@@ -195,27 +159,27 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
 
-                int oneFourth = (bottom - top) / 4;
+                // Humogram: the slides fill the screen; the bottom panel (dots, the
+                // two buttons) sits over the solid part of bottomFade. IntroSlides
+                // owns the numbers so the slides know where their phones sink.
+                final int height = bottom - top;
+                viewPager.layout(0, 0, viewPager.getMeasuredWidth(), viewPager.getMeasuredHeight());
+                final int fadeTop = uz.jac.secure.android.IntroSlides.solidTop(height) - dp(80);
+                bottomFade.layout(0, fadeTop, getMeasuredWidth(), height);
 
-                int y = (oneFourth * 3 - dp(275)) / 2;
-                frameLayout2.layout(0, y, frameLayout2.getMeasuredWidth(), y + frameLayout2.getMeasuredHeight());
-                y += dp(ICON_HEIGHT_DP);
-                y += dp(122 + 17);
+                int y = uz.jac.secure.android.IntroSlides.dotsTop(height);
                 int x = (getMeasuredWidth() - bottomPages.getMeasuredWidth()) / 2;
                 bottomPages.layout(x, y, x + bottomPages.getMeasuredWidth(), y + bottomPages.getMeasuredHeight());
-                viewPager.layout(0, 0, viewPager.getMeasuredWidth(), viewPager.getMeasuredHeight());
 
-                // Humogram: the two buttons are centred as a pair in the last quarter.
-                final int checkHeight = checkPhoneButton.getMeasuredHeight() + dp(10);
-                y = oneFourth * 3 + (oneFourth - startMessagingButton.getMeasuredHeight() - checkHeight) / 2;
+                y = uz.jac.secure.android.IntroSlides.buttonsTop(height);
                 x = (getMeasuredWidth() - startMessagingButton.getMeasuredWidth()) / 2;
                 startMessagingButton.layout(x, y, x + startMessagingButton.getMeasuredWidth(), y + startMessagingButton.getMeasuredHeight());
                 final int checkTop = y + startMessagingButton.getMeasuredHeight() + dp(10);
                 final int checkLeft = (getMeasuredWidth() - checkPhoneButton.getMeasuredWidth()) / 2;
                 checkPhoneButton.layout(checkLeft, checkTop, checkLeft + checkPhoneButton.getMeasuredWidth(), checkTop + checkPhoneButton.getMeasuredHeight());
-                y -= dp(30);
+                y = checkTop + checkPhoneButton.getMeasuredHeight() + dp(4);
                 x = (getMeasuredWidth() - switchLanguageTextView.getMeasuredWidth()) / 2;
-                switchLanguageTextView.layout(x, y - switchLanguageTextView.getMeasuredHeight(), x + switchLanguageTextView.getMeasuredWidth(), y);
+                switchLanguageTextView.layout(x, y, x + switchLanguageTextView.getMeasuredWidth(), y + switchLanguageTextView.getMeasuredHeight());
 
                 MarginLayoutParams marginLayoutParams = (MarginLayoutParams) themeFrameLayout.getLayoutParams();
                 int newTopMargin = dp(themeMargin) + (AndroidUtilities.isTablet() ? 0 : AndroidUtilities.statusBarHeight);
@@ -242,8 +206,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             DialogsActivity.switchingTheme = true;
 
             // TODO: Generify this part, currently it's a clone of another theme switch toggle
-            String dayThemeName = "Blue";
-            String nightThemeName = "Night";
+            // Humogram: the welcome screen switches between our own two themes.
+            String dayThemeName = Theme.MONO_LIGHT;
+            String nightThemeName = Theme.MONO_DARK;
 
             Theme.ThemeInfo themeInfo;
             boolean toDark;
@@ -268,40 +233,34 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             themeIconView.setContentDescription(LocaleController.getString(toDark ? R.string.AccDescrSwitchToDayTheme : R.string.AccDescrSwitchToNightTheme));
         });
 
-        frameLayout2 = new FrameLayout(context);
-        frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
-
         // Humogram: Telegram's intro is a full OpenGL animation of their own
-        // paper-plane logo and scenes. We show our own app icon instead — the
-        // real launcher artwork, centred and sized as an icon rather than the
-        // oversized GL logo. The EGLThread/Intro renderer is left in the class
-        // but never started, so none of its native scenes run.
-        android.widget.ImageView iconView = new android.widget.ImageView(context);
-        iconView.setImageResource(R.mipmap.ic_launcher);
-        iconView.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        frameLayout2.addView(iconView, LayoutHelper.createFrame(ICON_ART_DP, ICON_HEIGHT_DP, Gravity.CENTER));
-        // A gentle, continuous pulse so the welcome screen is not dead-static.
-        // Stopped in onFragmentDestroy so it cannot outlive the screen.
-        final android.animation.ObjectAnimator pulseX =
-                android.animation.ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.06f);
-        final android.animation.ObjectAnimator pulseY =
-                android.animation.ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.06f);
-        for (android.animation.ObjectAnimator a : new android.animation.ObjectAnimator[]{pulseX, pulseY}) {
-            a.setDuration(1300);
-            a.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-            a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        }
-        final android.animation.AnimatorSet pulse = new android.animation.AnimatorSet();
-        pulse.playTogether(pulseX, pulseY);
-        pulse.start();
-        introIconAnim = pulse;
-
+        // paper-plane logo and scenes. Ours is uz.jac.secure.android.IntroSlides:
+        // a slide per Humogram feature, the real phone render under native text,
+        // turned in 3D as you swipe. The EGLThread/Intro renderer is left in the
+        // class but never started, so none of its native scenes run.
         viewPager = new ViewPager(context);
         viewPager.setAdapter(new IntroAdapter());
         viewPager.setPageMargin(0);
         viewPager.setOffscreenPageLimit(1);
+        viewPager.setClipChildren(false);
+        viewPager.setPageTransformer(false, uz.jac.secure.android.IntroSlides.transformer());
         frameContainerView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        bottomFade = new View(context) {
+            private final Paint fadePaint = new Paint();
+            private int builtFor;
+
+            @Override
+            protected void onDraw(@NonNull Canvas canvas) {
+                final int color = Theme.getColor(Theme.key_windowBackgroundWhite);
+                if (builtFor != color || fadePaint.getShader() == null) {
+                    builtFor = color;
+                    fadePaint.setShader(new android.graphics.LinearGradient(0, 0, 0, dp(80), color & 0x00FFFFFF, color, android.graphics.Shader.TileMode.CLAMP));
+                }
+                canvas.drawRect(0, 0, getWidth(), getHeight(), fadePaint);
+            }
+        };
+        frameContainerView.addView(bottomFade, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
             @Override
             public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
@@ -425,8 +384,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             presentFragment(new uz.jac.secure.android.PhoneCheckActivity());
         });
 
-        bottomPages = new BottomPagesView(context, viewPager, 6);
-        frameContainerView.addView(bottomPages, LayoutHelper.createFrame(66, 5, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, ICON_HEIGHT_DP + 200, 0, 0));
+        bottomPages = new BottomPagesView(context, viewPager, uz.jac.secure.android.IntroSlides.COUNT);
+        frameContainerView.addView(bottomPages, LayoutHelper.createFrame(11 * uz.jac.secure.android.IntroSlides.COUNT - 6, 5, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
         switchLanguageTextView = new TextView(context);
         switchLanguageTextView.setGravity(Gravity.CENTER);
@@ -481,8 +440,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         super.onResume();
         if (justCreated) {
             if (LocaleController.isRTL) {
-                viewPager.setCurrentItem(6);
-                lastPage = 6;
+                viewPager.setCurrentItem(uz.jac.secure.android.IntroSlides.COUNT - 1);
+                lastPage = uz.jac.secure.android.IntroSlides.COUNT - 1;
             } else {
                 viewPager.setCurrentItem(0);
                 lastPage = 0;
@@ -507,10 +466,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
         destroyed = true;
-        if (introIconAnim != null) {
-            introIconAnim.cancel();
-            introIconAnim = null;
-        }
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.suggestedLangpack);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.configLoaded);
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", 0).apply();
@@ -600,52 +555,16 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private class IntroAdapter extends PagerAdapter {
         @Override
         public int getCount() {
-            return titles.length;
+            return uz.jac.secure.android.IntroSlides.COUNT; // Humogram
         }
 
         @NonNull
         @Override
         public Object instantiateItem(ViewGroup container, int position) {
-            TextView headerTextView = new TextView(container.getContext());
-            headerTextView.setTag(pagerHeaderTag);
-            TextView messageTextView = new TextView(container.getContext());
-            messageTextView.setTag(pagerMessageTag);
-
-            FrameLayout frameLayout = new FrameLayout(container.getContext()) {
-                @Override
-                protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-                    int oneFourth = (bottom - top) / 4;
-                    int y = (oneFourth * 3 - dp(275)) / 2;
-                    y += dp(ICON_HEIGHT_DP);
-                    y += dp(16 + 9);
-                    int x = dp(18);
-                    headerTextView.layout(x, y, x + headerTextView.getMeasuredWidth(), y + headerTextView.getMeasuredHeight());
-
-                    y += (int) headerTextView.getTextSize();
-                    y += dp(18);
-                    x = dp(16);
-                    messageTextView.layout(x, y, x + messageTextView.getMeasuredWidth(), y + messageTextView.getMeasuredHeight());
-                }
-            };
-
-            headerTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-            headerTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
-            headerTextView.setTypeface(AndroidUtilities.bold());
-            headerTextView.setGravity(Gravity.CENTER);
-            frameLayout.addView(headerTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 18, 244, 18, 0));
-
-            messageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-            messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-            messageTextView.setLineSpacing(dpf2(2.33f), 1f);
-            messageTextView.setGravity(Gravity.CENTER);
-            frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 16, 286, 16, 0));
-
-            container.addView(frameLayout, 0);
-
-            headerTextView.setText(titles[position]);
-            messageTextView.setText(AndroidUtilities.replaceTags(messages[position]));
-
-            return frameLayout;
+            // Humogram: see IntroSlides.
+            final View page = uz.jac.secure.android.IntroSlides.createPage(container.getContext(), position);
+            container.addView(page, 0);
+            return page;
         }
 
         @Override
@@ -658,6 +577,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             super.setPrimaryItem(container, position, object);
             bottomPages.setCurrentPage(position);
             currentViewPagerPage = position;
+            if (!entrancePlayed && object instanceof uz.jac.secure.android.IntroSlides.Page) {
+                entrancePlayed = true; // Humogram: the first slide rises in as the screen opens
+                ((uz.jac.secure.android.IntroSlides.Page) object).playEntrance();
+            }
         }
 
         @Override
@@ -1031,6 +954,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         checkPhoneButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(22), Theme.multAlpha(accent, .12f), Theme.multAlpha(accent, .24f)));
         darkThemeDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_addButton), PorterDuff.Mode.SRC_IN));
         bottomPages.invalidate();
+        bottomFade.invalidate();
         if (fromTheme) {
             if (eglThread != null) {
                 eglThread.postRunnable(()->{
@@ -1045,10 +969,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             }
             for (int i = 0; i < viewPager.getChildCount(); i++) {
                 View ch = viewPager.getChildAt(i);
-                TextView headerTextView = ch.findViewWithTag(pagerHeaderTag);
-                headerTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-                TextView messageTextView = ch.findViewWithTag(pagerMessageTag);
-                messageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                if (ch instanceof uz.jac.secure.android.IntroSlides.Page) {
+                    ((uz.jac.secure.android.IntroSlides.Page) ch).updateColors();
+                }
             }
         } else if (eglThread != null) {
             // Humogram: only meaningful for the GL renderer, which we no longer start.

@@ -181,6 +181,149 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <!-- Humogram: the alternative icons (LauncherIconController.LauncherIcon),
+             all off until picked in Chat settings -> App icon. -->
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconAtlas"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_1"
+            android:roundIcon="@mipmap/humo_icon_1_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconGold"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_2"
+            android:roundIcon="@mipmap/humo_icon_2_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconPearl"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_3"
+            android:roundIcon="@mipmap/humo_icon_3_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconLapis"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_4"
+            android:roundIcon="@mipmap/humo_icon_4_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconChrome"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_5"
+            android:roundIcon="@mipmap/humo_icon_5_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconCotton"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_6"
+            android:roundIcon="@mipmap/humo_icon_6_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconFlowers"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_7"
+            android:roundIcon="@mipmap/humo_icon_7_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconIce"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_8"
+            android:roundIcon="@mipmap/humo_icon_8_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconMatrix"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_9"
+            android:roundIcon="@mipmap/humo_icon_9_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.HumoIconMilitary"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/humo_icon_10"
+            android:roundIcon="@mipmap/humo_icon_10_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
         <activity
             android:name="org.telegram.ui.LaunchActivity"
             android:theme="@style/Theme.TMessages.Start"

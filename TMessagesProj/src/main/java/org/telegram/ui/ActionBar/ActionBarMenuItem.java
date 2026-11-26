@@ -247,7 +247,8 @@ public class ActionBarMenuItem extends FrameLayout {
         super(context);
         this.resourcesProvider = resourcesProvider;
         if (backgroundColor != 0) {
-            setBackgroundDrawable(Theme.createSelectorDrawable(backgroundColor, text ? 5 : 1));
+            // Humogram: an icon in a header's menu sits on iOS glass there (ActionBar.createItemBackground).
+            setBackgroundDrawable(!text && menu != null && menu.parentActionBar != null ? menu.parentActionBar.createItemBackground(backgroundColor, menu.isActionMode) : Theme.createSelectorDrawable(backgroundColor, text ? 5 : 1));
         }
         parentMenu = menu;
 

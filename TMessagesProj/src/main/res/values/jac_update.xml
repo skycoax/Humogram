@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  "A newer Humogram is out" (uz.jac.secure.android.AppUpdate): the strip at the
+  top of the chat list in its three states - offered, downloading, downloaded -
+  and the "Check for updates" row at the foot of the Humogram page with the two
+  things it can answer. The update itself is Google Play's flexible flow, so the
+  words only offer: nothing here may read as an order.
+-->
+<resources>
+    <string name="jac_update_hint_title">Humogram update available</string>
+    <string name="jac_update_hint_text">A new version is out. Tap to update.</string>
+    <string name="jac_update_downloading_title">Downloading the update…</string>
+    <string name="jac_update_downloading_percent">Downloading the update… %1$d%%</string>
+    <string name="jac_update_downloading_text">You can keep using the app.</string>
+    <string name="jac_update_ready_title">Update downloaded</string>
+    <string name="jac_update_ready_text">Tap to install. The app will restart.</string>
+    <string name="jac_update_check">Check for updates</string>
+    <string name="jac_update_latest">You have the latest version of Humogram.</string>
+    <string name="jac_update_in_progress">The update is already downloading.</string>
+</resources>

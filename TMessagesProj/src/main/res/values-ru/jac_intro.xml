@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Русский — слайды приветственного экрана (uz.jac.secure.android.IntroSlides).
+     Подпись первого слайда — обязательная по условиям Telegram API пометка. -->
 <resources>
-    <string name="jac_intro_t2">Проверьте телефон</string>
-    <string name="jac_intro_t3">Защита от вирусных файлов</string>
-    <string name="jac_intro_t4">Защита от опасных ссылок</string>
-    <string name="jac_intro_t5">Защита аккаунта</string>
-    <string name="jac_intro_t6">Всё готово</string>
+    <string name="jac_intro_k1">Безопаснее общение</string>
+    <string name="jac_intro_s1">Неофициальное приложение на основе Telegram API.</string>
 
-    <string name="jac_intro_m1">Безопасный мессенджер, который защищает ваш телефон от вирусов.\nНеофициальное приложение на основе Telegram API.</string>
-    <string name="jac_intro_m2">Проверяйте телефон на вирусы даже до входа в аккаунт.</string>
-    <string name="jac_intro_m3">Опасные APK-файлы в чатах выделяются красным и предупреждают перед открытием.</string>
-    <string name="jac_intro_m4">Поддельные и фишинговые ссылки блокируются.</string>
-    <string name="jac_intro_m5">Защитите аккаунт от кражи двухэтапной аутентификацией.</string>
-    <string name="jac_intro_m6">Начните пользоваться безопасно.</string>
+    <string name="jac_intro_k2">Проверка на вирусы</string>
+    <string name="jac_intro_a2">Каждое приложение.</string>
+    <string name="jac_intro_b2">Проверено.</string>
+    <string name="jac_intro_s2">Приложения и скачанные APK проверяются прямо на этом телефоне.</string>
+
+    <string name="jac_intro_k3">Сигнал угрозы</string>
+    <string name="jac_intro_a3">Есть опасность —</string>
+    <string name="jac_intro_b3">узнаете сразу.</string>
+    <string name="jac_intro_s3">Красное окно и громкий сигнал. Слышно, даже если звук медиа выключен.</string>
+
+    <string name="jac_intro_k4">Опасные ссылки</string>
+    <string name="jac_intro_a4">Фишинг?</string>
+    <string name="jac_intro_b4">Красным цветом.</string>
+    <string name="jac_intro_s4">Перед открытием опасного сайта — подтверждение в два шага.</string>
+
+    <string name="jac_intro_k5">Незнакомые сайты</string>
+    <string name="jac_intro_a5">Незнакомый сайт?</string>
+    <string name="jac_intro_b5">Сначала подумайте.</string>
+    <string name="jac_intro_s5">Неизвестная ссылка тоже предупредит. Ошибка — отправьте на проверку в одно касание.</string>
+
+
 </resources>

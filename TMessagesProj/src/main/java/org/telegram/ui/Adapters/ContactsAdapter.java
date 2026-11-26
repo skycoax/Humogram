@@ -70,6 +70,12 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
     private boolean isEmpty;
     private boolean hasPhonebook;
     public boolean isEmptyWithMainTabs;
+    /**
+     * Humogram: the Contacts tab laid out as Telegram for iOS - one blue "Invite
+     * friends" row (recent calls live in Settings), no sort header, and
+     * iOS-sized contact rows. Set by ContactsActivity on the tab only.
+     */
+    public boolean iosStyle;
 
     BaseFragment fragment;
 
@@ -346,7 +352,7 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
                 if (isAdmin) {
                     return (includeSearch ? 1 : 0) + 3;
                 } else if (needPhonebook) {
-                    return (includeSearch ? 1 : 0) + 4;
+                    return (includeSearch ? 1 : 0) + (iosStyle ? 1 : 4);
                 } else {
                     return (includeSearch ? 1 : 0) + 4;
                 }
@@ -448,7 +454,11 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
             }
             case USER_CELL: {
                 UserCell cell = new UserCell(mContext, 58, 1, false);
-                cell.setCallCellStyle(58);
+                if (iosStyle) {
+                    cell.setIosContactStyle(); // Humogram
+                } else {
+                    cell.setCallCellStyle(58);
+                }
                 view = cell;
                 break;
             }
@@ -561,7 +571,10 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
                 }
                 if (section == 0) {
                     if (needPhonebook) {
-                        if (position == 0) {
+                        if (position == 0 && iosStyle) { // Humogram: blue glyph and words, no coloured square
+                            textCell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
+                            textCell.setTextAndIcon(getString(R.string.InviteFriends), R.drawable.msg_contact_add, true);
+                        } else if (position == 0) {
                             textCell.setTextAndValueAndColorfulIcon(getString(R.string.InviteFriends), "", false, R.drawable.settings_invite, 0xFF1CA5ED, 0xFF1488E1, false);
                         } else if (position == 1) {
                             textCell.setTextAndValueAndColorfulIcon(getString(R.string.RecentCalls), "", false, R.drawable.settings_calls, 0xFF55CA47, 0xFF27B434, false);

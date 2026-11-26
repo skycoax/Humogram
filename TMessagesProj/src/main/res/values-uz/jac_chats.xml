@@ -38,4 +38,9 @@
     <string name="jac_2fa_video_error">Videoni yuklab bo‘lmadi. Internetni tekshiring va qayta urinish uchun ekranga teging.</string>
 
     <string name="jac_peers_note">Kiberxavfsizlik bo‘yicha Telegram kanallari va botlari. Ularni egalari yuritadi, Humogram ular bilan bog‘liq emas.</string>
+
+    <!-- The "Edit" button at the top left of the chat list (iOS's own short word for it). -->
+    <string name="jac_chats_edit">Tahrir</string>
+    <!-- "last seen" under a minute ago (LocaleController.formatDateOnline), as Telegram for iOS says it -->
+    <string name="jac_last_seen_now">hozirgina onlayn edi</string>
 </resources>

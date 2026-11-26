@@ -134,7 +134,17 @@ public class BackDrawable extends Drawable {
             canvas.rotate(135 + currentRotation * (reverseAngle ? -180 : 180));
             rotation = 1.0f;
         }
-        canvas.drawLine(AndroidUtilities.dp(AndroidUtilities.lerp(-6.75f, -8f, rotation)), 0, AndroidUtilities.dp(8) - (paint.getStrokeWidth() / 2f) * (1f - rotation), 0, paint);
+        // Humogram: the back arrow without its shaft - the chevron iOS uses -
+        // moved right by half its width so it sits in the middle of the button.
+        // The shaft grows back as the drawable turns into a cross, so the close
+        // state, and every animation into it, is upstream's.
+        canvas.translate(AndroidUtilities.dp(3.5f) * (1f - rotation), 0);
+        final float shaftStart = AndroidUtilities.dp(AndroidUtilities.lerp(-6.75f, -8f, rotation));
+        final float shaftEnd = AndroidUtilities.dp(8) - (paint.getStrokeWidth() / 2f) * (1f - rotation);
+        final float shaftEndNow = AndroidUtilities.lerp(shaftStart, shaftEnd, rotation);
+        if (shaftEndNow - shaftStart > 0.5f) {
+            canvas.drawLine(shaftStart, 0, shaftEndNow, 0, paint);
+        }
         float startYDiff = AndroidUtilities.dp(-0.25f);
         float endYDiff = AndroidUtilities.dp(AndroidUtilities.lerp(7f, 8f, rotation)) - (paint.getStrokeWidth() / 4f) * (1f - rotation);
         float startXDiff = AndroidUtilities.dp(AndroidUtilities.lerp(-7f - 0.25f, 0f, rotation));

@@ -1,19 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Onboarding slides on the welcome screen (org.telegram.ui.IntroActivity):
-     Humogram's features, not Telegram's. Slide 1's title is the app name;
-     its message ends with the "built on the Telegram API" notice that the
-     Telegram API Terms (2.2) require on any in-app intro. -->
+<!-- The welcome screen's slides (uz.jac.secure.android.IntroSlides): one per
+     Humogram feature, in the words of the Play Store graphics. Each slide has a
+     kicker (small spaced caps), a thin line and a heavy line, and a sub line.
+     Slide 1's heavy lines are the app name; its sub line is the "unofficial
+     app built on the Telegram API" notice the Telegram API Terms (2.2) require
+     on any in-app intro - keep it there. -->
 <resources>
-    <string name="jac_intro_t2">Check your phone</string>
-    <string name="jac_intro_t3">Protection from virus files</string>
-    <string name="jac_intro_t4">Protection from dangerous links</string>
-    <string name="jac_intro_t5">Account protection</string>
-    <string name="jac_intro_t6">All set</string>
+    <string name="jac_intro_k1">Safer messaging</string>
+    <string name="jac_intro_s1">An unofficial app built on the Telegram API.</string>
 
-    <string name="jac_intro_m1">A secure messenger that protects your phone from viruses.\nAn unofficial app built on the Telegram API.</string>
-    <string name="jac_intro_m2">Check your phone for viruses even before you sign in.</string>
-    <string name="jac_intro_m3">Dangerous APK files in chats are marked red and warn you before you open them.</string>
-    <string name="jac_intro_m4">Fake and phishing links are blocked.</string>
-    <string name="jac_intro_m5">Protect your account from theft with two-step verification.</string>
-    <string name="jac_intro_m6">Start using it securely.</string>
+    <string name="jac_intro_k2">Virus check</string>
+    <string name="jac_intro_a2">Every app.</string>
+    <string name="jac_intro_b2">Checked.</string>
+    <string name="jac_intro_s2">Apps and downloaded APK files are checked right on this phone.</string>
+
+    <string name="jac_intro_k3">Threat alarm</string>
+    <string name="jac_intro_a3">If there is danger —</string>
+    <string name="jac_intro_b3">you know at once.</string>
+    <string name="jac_intro_s3">A red window and a loud alarm. Heard even with media sound off.</string>
+
+    <string name="jac_intro_k4">Dangerous links</string>
+    <string name="jac_intro_a4">Phishing link?</string>
+    <string name="jac_intro_b4">Shown in red.</string>
+    <string name="jac_intro_s4">Before a dangerous site opens, you confirm it twice.</string>
+
+    <string name="jac_intro_k5">Unknown sites</string>
+    <string name="jac_intro_a5">Unknown site?</string>
+    <string name="jac_intro_b5">Think first.</string>
+    <string name="jac_intro_s5">Unknown links warn you too. Wrong call? Send it for review in one tap.</string>
+
+
 </resources>

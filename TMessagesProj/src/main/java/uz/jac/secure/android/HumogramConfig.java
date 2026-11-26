@@ -63,10 +63,29 @@ public final class HumogramConfig {
     public static final int ORNAMENT_SUZANI = 0;
     /** An eight-point-star geometric lattice (khatam / mashrabiya). */
     public static final int ORNAMENT_GEOMETRY = 1;
-    /** The crescent-and-stars of the Uzbek flag, as a repeating motif. */
+    /**
+     * The crescent-and-stars of the Uzbek flag. Withdrawn (2026-11-25, the
+     * owner): a saved choice of it reads as the default, see getOrnament.
+     */
     public static final int ORNAMENT_FLAG = 2;
     /** No ornament at all — a plain background. */
     public static final int ORNAMENT_OFF = 3;
+    // One per alternative app icon (LauncherIconController HUMO_*), drawn by
+    // Tools/humo_patterns.py (white silhouettes, seamless, like the others).
+    /** Khan-atlas ikat: stacked flames with feathered edges. */
+    public static final int ORNAMENT_ATLAS = 4;
+    /** Cotton bolls in their bracts, as on the state emblem. */
+    public static final int ORNAMENT_COTTON = 5;
+    /** Suzani blooms with leaves on a curling stem. */
+    public static final int ORNAMENT_FLOWERS = 6;
+    /** Six-armed snowflakes. */
+    public static final int ORNAMENT_ICE = 7;
+    /** Falling code, as in the films. */
+    public static final int ORNAMENT_MATRIX = 8;
+    /** Diamond (tread) plate. */
+    public static final int ORNAMENT_CHROME = 9;
+    /** Digital camouflage. */
+    public static final int ORNAMENT_MILITARY = 10;
 
     private static volatile int cachedOrnament = -1;
 
@@ -327,6 +346,9 @@ public final class HumogramConfig {
         try {
             value = prefs(context).getInt(KEY_ORNAMENT, ORNAMENT_SUZANI);
         } catch (Throwable ignored) {
+        }
+        if (value == ORNAMENT_FLAG || value < 0 || value > ORNAMENT_MILITARY) {
+            value = ORNAMENT_SUZANI; // withdrawn or unknown
         }
         cachedOrnament = value;
         return value;
@@ -648,8 +670,20 @@ public final class HumogramConfig {
         switch (ornament) {
             case ORNAMENT_GEOMETRY:
                 return R.drawable.humo_geo;
-            case ORNAMENT_FLAG:
-                return R.drawable.humo_flag;
+            case ORNAMENT_ATLAS:
+                return R.drawable.humo_pat_atlas;
+            case ORNAMENT_COTTON:
+                return R.drawable.humo_pat_cotton;
+            case ORNAMENT_FLOWERS:
+                return R.drawable.humo_pat_flowers;
+            case ORNAMENT_ICE:
+                return R.drawable.humo_pat_ice;
+            case ORNAMENT_MATRIX:
+                return R.drawable.humo_pat_matrix;
+            case ORNAMENT_CHROME:
+                return R.drawable.humo_pat_chrome;
+            case ORNAMENT_MILITARY:
+                return R.drawable.humo_pat_camo;
             case ORNAMENT_OFF:
                 return 0;
             case ORNAMENT_SUZANI:

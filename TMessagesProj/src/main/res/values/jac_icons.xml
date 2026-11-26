@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names of the alternative app icons (LauncherIconController). -->
+<resources>
+    <string name="jac_icon_atlas">Atlas</string>
+    <string name="jac_icon_gold">Gold</string>
+    <string name="jac_icon_pearl">Pearl</string>
+    <string name="jac_icon_lapis">Lapis</string>
+    <string name="jac_icon_chrome">Chrome</string>
+    <string name="jac_icon_cotton">Cotton</string>
+    <string name="jac_icon_flowers">Flowers</string>
+    <string name="jac_icon_ice">Ice</string>
+    <string name="jac_icon_matrix">Matrix</string>
+    <string name="jac_icon_military">Military</string>
+</resources>

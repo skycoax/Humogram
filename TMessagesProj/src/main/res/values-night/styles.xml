@@ -15,16 +15,19 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:actionBarStyle">@style/ActionBar.Transparent.TMessages.Start</item>
-        <item name="android:colorBackground">#1f2732</item>
-        <item name="android:windowBackground">#1f2732</item>
+        <!-- Humogram: the window the system shows before the first frame. It
+             was Telegram's navy; the app now opens in the black Mono theme,
+             so navy would flash on every cold start. -->
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:windowBackground">#000000</item>
         <item name="android:windowContentOverlay">@null</item>
-        <item name="android:colorPrimaryDark">#1c242e</item>
-        <item name="android:colorPrimary">#232d3a</item>
+        <item name="android:colorPrimaryDark">#000000</item>
+        <item name="android:colorPrimary">#000000</item>
         <item name="android:navigationBarColor">#000000</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/icon_foreground</item>
         <item name="android:windowSplashScreenAnimationDuration">@integer/splash_screen_duration</item>
-        <item name="android:windowSplashScreenBackground">#1f2732</item>
+        <item name="android:windowSplashScreenBackground">#000000</item>
     </style>
 
     <style name="ActionBar.Transparent.TMessages.Start" parent="android:style/Widget.Material.Light.ActionBar">

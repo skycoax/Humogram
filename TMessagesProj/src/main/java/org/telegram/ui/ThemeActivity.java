@@ -1019,9 +1019,14 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                             listAdapter.notifyItemChanged(bubbleRadiusRow, new Object());
                         }
                         if (themesHorizontalListCell != null) {
-                            Theme.ThemeInfo themeInfo = Theme.getTheme("Blue");
+                            // Humogram: the defaults are the monochrome theme the app
+                            // ships in, not Classic. It has no accents, so Classic's
+                            // "back to accent 99 and its wallpaper" does not apply:
+                            // `accent` is null for it, a wallpaper the user put on it
+                            // is dropped, and the accent steps below are skipped.
+                            Theme.ThemeInfo themeInfo = Theme.getTheme(Theme.MONO_LIGHT);
                             Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
-                            Theme.ThemeAccent accent = themeInfo.themeAccentsMap.get(Theme.DEFALT_THEME_ACCENT_ID);
+                            Theme.ThemeAccent accent = themeInfo.themeAccentsMap != null ? themeInfo.themeAccentsMap.get(Theme.DEFALT_THEME_ACCENT_ID) : null;
                             if (accent != null) {
                                 Theme.OverrideWallpaperInfo info = new Theme.OverrideWallpaperInfo();
                                 info.slug = Theme.DEFAULT_BACKGROUND_SLUG;
@@ -1029,13 +1034,17 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                                 info.originalFileName = "Blue_99_wp.jpg";
                                 accent.overrideWallpaper = info;
                                 themeInfo.setOverrideWallpaper(info);
+                            } else {
+                                themeInfo.setOverrideWallpaper(null);
                             }
                             if (themeInfo != currentTheme) {
-                                themeInfo.setCurrentAccentId(Theme.DEFALT_THEME_ACCENT_ID);
-                                Theme.saveThemeAccents(themeInfo, true, false, true, false);
+                                if (accent != null) {
+                                    themeInfo.setCurrentAccentId(Theme.DEFALT_THEME_ACCENT_ID);
+                                    Theme.saveThemeAccents(themeInfo, true, false, true, false);
+                                }
                                 themesHorizontalListCell.selectTheme(themeInfo);
                                 themesHorizontalListCell.smoothScrollToPosition(0);
-                            } else if (themeInfo.currentAccentId != Theme.DEFALT_THEME_ACCENT_ID) {
+                            } else if (accent != null && themeInfo.currentAccentId != Theme.DEFALT_THEME_ACCENT_ID) {
                                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, currentTheme, currentType == THEME_TYPE_NIGHT, null, Theme.DEFALT_THEME_ACCENT_ID);
                                 listAdapter.notifyItemChanged(themeAccentListRow);
                             } else {

@@ -75,6 +75,7 @@ public class HumogramSettingsActivity extends UniversalFragment {
     private static final int CHECK_THREAT_SOUND = 11;
     private static final int BUTTON_ALARM_SOUND = 12;
     private static final int CHECK_CHAT_GUARD = 13;
+    private static final int BUTTON_UPDATE = 14;
 
     /**
      * The creator's name, shown in the creator row and the footer. A proper
@@ -85,21 +86,15 @@ public class HumogramSettingsActivity extends UniversalFragment {
     private static final String CREATOR_HANDLE = "skycoax";
 
     private OrnamentPreviewView preview;
-    private DeviceScanSection scan;
-    private SecurityCheckupSection checkup;
+
+    // The scanner and the device checks have a page of their own since
+    // 2026-11-25 (DeviceScanActivity, the "Device security" card); this page
+    // is Humogram's settings only, the scanner keeps its "check at launch"
+    // switch here.
 
     @Override
     public View createView(Context context) {
         preview = new OrnamentPreviewView(context);
-        // Before super.createView: that is where the list is filled first.
-        final DeviceScanSection.Host refill = animated -> {
-            if (listView != null && listView.adapter != null) {
-                listView.adapter.update(animated);
-            }
-        };
-        scan = new DeviceScanSection(this, context, refill);
-        checkup = new SecurityCheckupSection(this, refill);
-
         fragmentView = super.createView(context);
 
         // Exactly what SettingsActivity does one level up: rounded section
@@ -108,34 +103,16 @@ public class HumogramSettingsActivity extends UniversalFragment {
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         actionBar.setAdaptiveBackground(listView);
-
-        scan.start(context);
         return fragmentView;
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        if (checkup != null) {
-            checkup.onResume();
+        // Picks up a switch flipped on another path (link protection from a dialog).
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(false);
         }
-        if (scan != null) {
-            // Re-fills the list as well, which also re-runs the device check
-            // after a trip to system settings and picks up a link protection
-            // switch flipped on another path.
-            scan.onResume();
-        }
-    }
-
-    @Override
-    public void onFragmentDestroy() {
-        if (scan != null) {
-            scan.onDestroy();
-        }
-        if (checkup != null) {
-            checkup.onDestroy();
-        }
-        super.onFragmentDestroy();
     }
 
     @Override
@@ -148,16 +125,8 @@ public class HumogramSettingsActivity extends UniversalFragment {
         final Context context = getContext();
         final int selected = HumogramConfig.getOrnament(context);
 
-        if (scan != null) {
-            scan.fillItems(items, checkup != null ? () -> checkup.fillItems(items) : null);
-        } else if (checkup != null) {
-            checkup.fillItems(items);
-        }
-
         items.add(UItem.asHeader(JacStrings.get(context, R.string.jac_security_header)));
-        if (scan != null) {
-            items.add(scan.launchCheck(context));
-        }
+        items.add(DeviceScanSection.launchCheck(context));
         items.add(UItem.asCheck(CHECK_LINK_GUARD, JacStrings.get(context, R.string.jac_linkguard_title))
                 .setChecked(HumogramConfig.isLinkGuard(context)));
         // Scam channels and groups ask before they are opened or joined (ChatGuardUi).
@@ -198,9 +167,21 @@ public class HumogramSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(JacStrings.get(context, R.string.jac_ornament_header)));
         addOrnament(items, HumogramConfig.ORNAMENT_SUZANI, R.string.jac_ornament_suzani, selected);
         addOrnament(items, HumogramConfig.ORNAMENT_GEOMETRY, R.string.jac_ornament_geometry, selected);
-        addOrnament(items, HumogramConfig.ORNAMENT_FLAG, R.string.jac_ornament_flag, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_ATLAS, R.string.jac_ornament_atlas, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_COTTON, R.string.jac_ornament_cotton, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_FLOWERS, R.string.jac_ornament_flowers, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_ICE, R.string.jac_ornament_ice, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_MATRIX, R.string.jac_ornament_matrix, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_CHROME, R.string.jac_ornament_chrome, selected);
+        addOrnament(items, HumogramConfig.ORNAMENT_MILITARY, R.string.jac_ornament_military, selected);
         addOrnament(items, HumogramConfig.ORNAMENT_OFF, R.string.jac_ornament_off, selected);
         items.add(UItem.asShadow(JacStrings.get(context, R.string.jac_ornament_note)));
+
+        // "Check for updates", with the installed version as its value: asks
+        // Google Play there and then (AppUpdate.checkNow). The chat list offers
+        // an update by itself; this is for the person who came looking.
+        items.add(UItem.asButton(BUTTON_UPDATE, JacStrings.get(context, R.string.jac_update_check),
+                AppUpdate.installedVersionName(context)));
 
         // Creator credit, at the very bottom where an app's "about" line lives.
         // A plain centred shadow, the same cell upstream ends its lists with;
@@ -217,10 +198,11 @@ public class HumogramSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (scan != null && scan.onClick(item, view)) {
+        if (DeviceScanSection.onLaunchCheckClick(getContext(), item, view)) {
             return;
         }
-        if (checkup != null && checkup.onClick(item)) {
+        if (item.id == BUTTON_UPDATE) {
+            AppUpdate.checkNow(this);
             return;
         }
         if (item.id == BUTTON_CREATOR) {

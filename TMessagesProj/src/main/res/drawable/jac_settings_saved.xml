@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Humogram: a filled bookmark for the "Saved Messages" row in Settings, in
+     the same 72-unit frame and weight as upstream's filled settings_* glyphs
+     (upstream has only outlined bookmarks: msg_saved, chats_saved). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,15 L45,15 Q51,15 51,21 L51,55 Q51,59.2 47.5,56.9 L36,49.2 L24.5,56.9 Q21,59.2 21,55 L21,21 Q21,15 27,15 Z" />
+</vector>

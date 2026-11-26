@@ -38,7 +38,7 @@ import java.util.List;
 import uz.jac.secure.core.model.SignalCodes;
 
 /**
- * The device virus scanner, as rows at the top of {@link HumogramSettingsActivity}:
+ * The device virus scanner, as rows of {@link DeviceScanActivity} (and the welcome screen's phone check):
  * the scan's results, its one action ("Scan now") and its one setting.
  *
  * <h3>A section, not a page</h3>
@@ -132,6 +132,12 @@ final class DeviceScanSection {
      * ({@link PhoneCheckActivity}), which has no account, leaves it out.
      */
     private final boolean withProtection;
+    /** The line under "Scan now" saying what is checked; off where space is tight. */
+    private boolean showIntro = true;
+
+    void setShowIntro(boolean show) {
+        showIntro = show;
+    }
 
     private DeviceScanner scanner;
     private DeviceScanReport report;
@@ -374,7 +380,11 @@ final class DeviceScanSection {
                 ? R.string.jac_devscan_status_scanning : R.string.jac_devscan_scan_now))
                 .accent()
                 .setEnabled(canScan && !scanning)));
-        items.add(UItem.asShadow(JacStrings.get(context, R.string.jac_devscan_intro)));
+        if (showIntro) {
+            items.add(UItem.asShadow(JacStrings.get(context, R.string.jac_devscan_intro)));
+        } else {
+            items.add(UItem.asShadow(null));
+        }
 
         // 2. Threats.
         if (!threatApps.isEmpty() || !threatFiles.isEmpty()) {
@@ -430,9 +440,26 @@ final class DeviceScanSection {
     }
 
     /** "Check at every launch", for the host's security card. */
-    UItem launchCheck(Context context) {
+    static UItem launchCheck(Context context) {
         return UItem.asCheck(CHECK_ON_LAUNCH, JacStrings.get(context, R.string.jac_devscan_on_launch))
                 .setChecked(DeviceScanUi.isOnLaunchEnabled(context));
+    }
+
+    /** The "Check at every launch" switch, for a host without a scan section. */
+    static boolean onLaunchCheckClick(Context context, UItem item, View view) {
+        if (item.id != CHECK_ON_LAUNCH || context == null) {
+            return false;
+        }
+        final boolean on = !DeviceScanUi.isOnLaunchEnabled(context);
+        HumogramConfig.setDeviceScanOnLaunch(context, on);
+        if (on) {
+            HumogramConfig.setDeviceScanConsent(context, 1); // as "Turn on" in the launch notice
+        }
+        if (view instanceof TextCheckCell) {
+            ((TextCheckCell) view).setChecked(on);
+        }
+        item.checked = on;
+        return true;
     }
 
     /**

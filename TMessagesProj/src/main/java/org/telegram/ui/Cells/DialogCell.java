@@ -1086,6 +1086,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         return dialogMuted;
     }
 
+    /**
+     * Humogram: a pinned chat the way iOS marks it - its time plain, like any
+     * other row's, and a pin under it where the unread badge would be (shown
+     * only when there is no badge). Upstream's new design wraps the time in a
+     * grey chip with the pin inside instead.
+     */
+    private static final boolean IOS_PIN = true;
+
     public boolean getIsPinned() {
         return drawPin || drawPinForced;
     }
@@ -2260,7 +2268,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             final TextPaint tp = getTimeTextPaint();
             timeWidth = (int) Math.ceil(tp.measureText(timeString));
             timeLayout = new StaticLayout(timeString, tp, timeWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
-            timeWidth += dp(getIsPinned() ? 24 : 0);
+            timeWidth += dp(getIsPinned() && !IOS_PIN ? 24 : 0);
             if (!LocaleController.isRTL) {
                 timeLeft = getMeasuredWidth() - dp(15) - timeWidth;
             } else {
@@ -4003,7 +4011,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         } else if (getIsPinned() || drawPinBackground) {
             Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_chats_pinnedOverlay, resourcesProvider));
             Theme.dialogs_pinnedPaint.setAlpha((int) (Theme.dialogs_pinnedPaint.getAlpha() * (1f - rightFragmentOpenedProgress)));
-            //canvas.drawRect(-xOffset, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, Theme.dialogs_pinnedPaint);
+            if (IOS_PIN) { // Humogram: iOS lays pinned chats on a grey band
+                canvas.drawRect(-xOffset, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, Theme.dialogs_pinnedPaint);
+            }
         }
         canvas.restore();
 
@@ -4124,7 +4134,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 canvas.translate(timeLeft, timeTop);
 
                 final TextPaint timeTextPaint = getTimeTextPaint();
-                if (getIsPinned()) {
+                if (getIsPinned() && !IOS_PIN) {
                     canvas.translate(dp(20), 0);
 
                     final float y = timeLayout.getHeight() / 2f - dp(17 / 2f);
@@ -4501,6 +4511,18 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 setDrawableBounds((drawScam == 1 ? Theme.dialogs_scamDrawable : Theme.dialogs_fakeDrawable), nameMuteLeft, y);
                 (drawScam == 1 ? Theme.dialogs_scamDrawable : Theme.dialogs_fakeDrawable).draw(canvas);
+            }
+
+            // Humogram: see IOS_PIN - the pin where the unread badge would be.
+            // The small plain pin, centred where upstream's circled one goes.
+            if (IOS_PIN && getIsPinned() && !drawCount && !drawMention && !drawReactionMention && !drawError && reorderIconProgress < 1f) {
+                final Drawable pin = Theme.dialogs_pinnedDrawable2;
+                pin.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
+                setDrawableBounds(pin,
+                    pinLeft + (Theme.dialogs_pinnedDrawable.getIntrinsicWidth() - pin.getIntrinsicWidth()) / 2,
+                    pinTop + (Theme.dialogs_pinnedDrawable.getIntrinsicHeight() - pin.getIntrinsicHeight()) / 2);
+                pin.draw(canvas);
+                pin.setAlpha(255);
             }
 
             if (drawReorder || reorderIconProgress != 0) {
@@ -4929,7 +4951,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int reorderGradientLastColor;
     private Paint reorderGradientPaint;
     private Paint getPaintReorderGradient() {
-        final int color = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        // Humogram: on a pinned row's grey band (IOS_PIN) the fade behind the
+        // handle ends in the band's colour - in the list's it was a black box.
+        final int color = Theme.getColor(IOS_PIN && (getIsPinned() || drawPinBackground) ? Theme.key_chats_pinnedOverlay : Theme.key_windowBackgroundWhite, resourcesProvider);
         if (reorderGradientLastColor != color || reorderGradientPaint == null) {
             reorderGradientLastColor = color;
 

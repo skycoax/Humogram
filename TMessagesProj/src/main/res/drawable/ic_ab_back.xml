@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Humogram: the back chevron, in place of Telegram's arrow bitmaps - the shape
+  iOS uses, drawn here as a plain two-stroke path. BackDrawable draws the same
+  chevron for the animated back buttons, so the two kinds of back button match.
+  Tinted at runtime like the bitmaps it replaces.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M14.75,4.75 L7.5,12 L14.75,19.25"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>

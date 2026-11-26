@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  O'zbekcha (lotin) — Humogram’ning ikki o‘z mavzusi nomlari, mavzular
+  ro‘yxatida (org.telegram.ui.ActionBar.Theme.ThemeInfo#getName).
+-->
+<resources>
+    <string name="jac_theme_mono">Humogram</string>
+    <string name="jac_theme_mono_dark">Humogram tungi</string>
+</resources>

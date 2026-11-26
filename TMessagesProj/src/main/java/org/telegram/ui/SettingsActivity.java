@@ -163,6 +163,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private View actionBarBackground;
 
     private ActionBarMenuItem searchItem, otherItem;
+    /** Humogram: iOS's "Edit" in the header - the account details (see createView). */
+    private ActionBarMenuItem editItem;
     private String query;
     private ProfileActivity.SearchAdapter search;
 
@@ -343,6 +345,31 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
 
+        if (hasMainTabs) {
+            // Humogram: the account (name, username, number, bio) is edited from
+            // "Edit" in the header, as on iOS, not from an "Account" row that sat
+            // next to "My Profile" and read as the same thing (see fillItems).
+            // Top-left where the tab has no back button, on the menu's line.
+            editItem = new ActionBarMenuItem(context, null, getThemedColor(Theme.key_actionBarDefaultSelector), getThemedColor(Theme.key_actionBarDefaultIcon), true);
+            editItem.setText(uz.jac.secure.android.JacStrings.get(context, R.string.jac_chats_edit));
+            editItem.setContentDescription(getString(R.string.Edit));
+            editItem.setBackground(new uz.jac.secure.android.HeaderGlass(uz.jac.secure.android.HeaderGlass.CAPSULE, resourceProvider));
+            editItem.setPadding(dp(10), 0, dp(10), 0);
+            final FrameLayout.LayoutParams editParams = new FrameLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, ActionBar.getCurrentActionBarHeight(), Gravity.TOP | Gravity.LEFT);
+            editParams.leftMargin = dp(10);
+            actionBar.addView(editItem, editParams);
+            editItem.setOnClickListener(v -> presentSettingFragment(new UserInfoActivity()));
+            final View.OnLayoutChangeListener alignEdit = (v, l, t, r, b, ol, ot, or, ob) -> {
+                if (editItem == null || actionBar.menu == null) {
+                    return;
+                }
+                final float menuCenter = actionBar.menu.getTop() + actionBar.menu.getTranslationY() + actionBar.menu.getHeight() / 2f;
+                editItem.setTranslationY(menuCenter - (editItem.getTop() + editItem.getHeight() / 2f));
+            };
+            editItem.addOnLayoutChangeListener(alignEdit);
+            menu.addOnLayoutChangeListener(alignEdit);
+        }
+
         search = new ProfileActivity.SearchAdapter(this, context) {
             @Override
             public void notifyDataSetChanged() {
@@ -450,6 +477,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         cameraImageView = new ImageView(context);
         cameraImageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         cameraImageView.setImageResource(R.drawable.filled_premium_camera);
+        // Humogram: the glyph is white artwork on an accent-filled circle; on
+        // the black Mono theme that circle is white. Tint it with the colour
+        // text takes on that same fill (white in every stock theme).
+        cameraImageView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_featuredStickers_buttonText), PorterDuff.Mode.SRC_IN));
         cameraBackground.addView(cameraImageView, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         cameraButton.addView(cameraBackground, LayoutHelper.createFrame(30, 30));
         avatarContainer.addView(cameraButton, LayoutHelper.createFrame(34, 34, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 32, 75, 0, 0));
@@ -711,14 +742,26 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         // where the appearance choices this fork adds (the chat-list ornament,
         // and whatever else lands here) live together rather than being buried
         // among Telegram's.
-        items.add(SettingCell.Factory.of(25, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_features, uz.jac.secure.android.JacStrings.get(getContext(), R.string.jac_humogram_settings), uz.jac.secure.android.JacStrings.get(getContext(), R.string.jac_humogram_settings_info)));
+        // Humogram: its own row wears the app's logo - the white bird on the icon's blue.
+        items.add(SettingCell.Factory.of(25, 0xFF2AA1F5, 0xFF188BEA, R.drawable.jac_settings_humogram, uz.jac.secure.android.JacStrings.get(getContext(), R.string.jac_humogram_settings), uz.jac.secure.android.JacStrings.get(getContext(), R.string.jac_humogram_settings_info)));
         items.add(UItem.asShadow(null));
         // Humogram: the virus scanner is the app's main feature, so its status
         // is on this screen, in its own card, rather than behind a page.
         items.add(uz.jac.secure.android.DeviceScanCard.Factory.of(26, deviceScanCard));
         items.add(UItem.asShadow(null));
 
-        items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
+        // Humogram: the rows iOS opens Settings with. The profile lost its own
+        // tab (Settings took its place in the tab bar, avatar and all), and
+        // Saved Messages and the call list lost the chat list's overflow menu,
+        // so this is where each of them is now.
+        items.add(SettingCell.Factory.of(40, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_account, getString(R.string.MyProfile)));
+        items.add(SettingCell.Factory.of(41, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.jac_settings_saved, getString(R.string.SavedMessages)));
+        items.add(SettingCell.Factory.of(42, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_calls, getString(R.string.RecentCalls)));
+        items.add(UItem.asShadow(null));
+
+        if (!hasMainTabs) { // Humogram: on the tab, "Edit" in the header does this (see createView)
+            items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
+        }
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
@@ -862,6 +905,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
+            case 40: { // Humogram: My Profile
+                Bundle args = new Bundle();
+                args.putLong("user_id", getUserConfig().getClientUserId());
+                args.putBoolean("my_profile", true);
+                presentFragment(new ProfileActivity(args));
+                break;
+            }
+            case 41: // Humogram: Saved Messages
+                presentFragment(ChatActivity.of(getUserConfig().getClientUserId()));
+                break;
+            case 42: { // Humogram: Recent calls
+                Bundle args = new Bundle();
+                args.putBoolean("needFinishFragment", false);
+                presentFragment(new CallLogActivity(args));
+                break;
+            }
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;
@@ -945,8 +1004,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 25:
                 presentSettingFragment(new uz.jac.secure.android.HumogramSettingsActivity());
                 break;
-            case 26: // Humogram: the device-security card opens the scanner, atop Humogram's page
-                presentSettingFragment(new uz.jac.secure.android.HumogramSettingsActivity());
+            case 26: // Humogram: the device-security card opens the scanner's own page
+                presentSettingFragment(new uz.jac.secure.android.DeviceScanActivity());
                 break;
         }
     }
@@ -2098,6 +2157,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private void checkUi_menuItems() {
         FragmentFloatingButton.setAnimatedVisibility(otherItem, 1f - animatorSearchPageVisible.getFloatValue());
+        FragmentFloatingButton.setAnimatedVisibility(editItem, 1f - animatorSearchPageVisible.getFloatValue()); // Humogram
         FragmentFloatingButton.setAnimatedVisibility(actionBar.getBackButton(), lerp(hasMainTabs ? 0f : 1f, 1f, animatorSearchPageVisible.getFloatValue()));
     }
 
